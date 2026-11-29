@@ -1,0 +1,1 @@
+HProlog is a minimalist logic programming interpreter written in pure Haskell for a Declarative Programming course.
