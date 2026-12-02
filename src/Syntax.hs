@@ -15,6 +15,11 @@ module Syntax
   , cons
   , fromList
   , fromListWithTail
+  , varsInTerm
+  , varsInGoal
+  , varsInClause
+  , isFact
+  , isGround
   ) where
 
 import Data.List (nub)
@@ -74,3 +79,26 @@ fromList = foldr cons nil
 -- Builds a Prolog list with an explicit tail: [X, Y | Rest]
 fromListWithTail :: [Term] -> Term -> Term
 fromListWithTail elems tailTerm = foldr cons tailTerm elems
+
+-- ============================================================================
+-- 3. Pure Inspection Functions
+-- ============================================================================
+
+-- Returns all distinct variables occurring in a term (preserving first-seen order).
+varsInTerm :: Term -> [Var]
+varsInTerm = nub . go
+  where
+    go (Var v)       = [v]
+    go (Struct _ ts) = concatMap go ts
+
+varsInGoal :: Goal -> [Var]
+varsInGoal = nub . concatMap varsInTerm
+
+varsInClause :: Clause -> [Var]
+varsInClause c = nub (varsInTerm (clauseHead c) ++ varsInGoal (clauseBody c))
+
+isFact :: Clause -> Bool
+isFact = null . clauseBody
+
+isGround :: Term -> Bool
+isGround = null . varsInTerm
