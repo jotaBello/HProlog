@@ -6,6 +6,15 @@ module Syntax
   , Program
   , Goal
   , Subst
+  , var
+  , atom
+  , struct
+  , fact
+  , rule
+  , nil
+  , cons
+  , fromList
+  , fromListWithTail
   ) where
 
 import Data.List (nub)
@@ -32,3 +41,36 @@ data Clause = Clause
 type Program = [Clause]
 type Goal    = [Term]
 type Subst   = [(Var, Term)]
+
+-- ============================================================================
+-- 2. Helper Constructors
+-- ============================================================================
+
+var :: Var -> Term
+var = Var
+
+atom :: Name -> Term
+atom name = Struct name []
+
+struct :: Name -> [Term] -> Term
+struct = Struct
+
+fact :: Term -> Clause
+fact h = Clause h []
+
+rule :: Term -> [Term] -> Clause
+rule = Clause
+
+nil :: Term
+nil = atom "[]"
+
+cons :: Term -> Term -> Term
+cons h t = Struct "." [h, t]
+
+-- Converts a Haskell list of terms into a proper Prolog list: [a, b] -> .(a, .(b, []))
+fromList :: [Term] -> Term
+fromList = foldr cons nil
+
+-- Builds a Prolog list with an explicit tail: [X, Y | Rest]
+fromListWithTail :: [Term] -> Term -> Term
+fromListWithTail elems tailTerm = foldr cons tailTerm elems
