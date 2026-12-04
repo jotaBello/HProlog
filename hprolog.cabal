@@ -6,6 +6,7 @@ build-type:         Simple
 library
     exposed-modules:  Syntax
                     , Unify
+                    , Solver
     hs-source-dirs:   src
     build-depends:    base >= 4.17 && < 5
     default-language: GHC2021
