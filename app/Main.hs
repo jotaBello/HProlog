@@ -1,0 +1,356 @@
+{-# LANGUAGE CPP #-}
+module Main where
+
+import Control.Exception (IOException, try)
+import Data.Char (isSpace)
+import Data.List (isPrefixOf, isSuffixOf, nub)
+import System.Environment (getArgs)
+import System.IO (hFlush, isEOF, stdout)
+
+import Control.Monad.IO.Class (liftIO)
+import System.Console.Haskeline
+  ( InputT
+  , defaultSettings
+  , getInputLine
+  , outputStrLn
+  , runInputT
+  )
+
+import Syntax (Term(..), Program, Goal, Subst)
+import Unify (unifyAll)
+import Search (Strategy(..), solveWith)
+import Pretty
+  ( prettyTerm
+  , prettyClause
+  , prettyProgram
+  , prettySubst
+  )
+import Parser
+  ( parseProgram
+  , parseClauseStr
+  , parseGoalStr
+  , parseTermStr
+  , parseEquationsStr
+  )
+
+hprologVersion :: String
+#ifdef CURRENT_PACKAGE_VERSION
+hprologVersion = CURRENT_PACKAGE_VERSION
+#else
+hprologVersion = "dev"
+#endif
+
+hprologInfo :: String
+hprologInfo = "HProlog " ++ hprologVersion ++ " — Pure Haskell Prolog Interpreter."
+
+-- ============================================================================
+-- 1. REPL State
+-- ============================================================================
+
+data ReplState = ReplState
+  { stProgram      :: Program
+  , stStrategy     :: Strategy
+  , stShowStrategy :: Bool
+  , stFiles        :: [FilePath]
+  }
+
+initialState :: ReplState
+initialState = ReplState
+  { stProgram      = []
+  , stStrategy     = DFS
+  , stShowStrategy = False
+  , stFiles        = []
+  }
+
+-- ============================================================================
+-- 2. Entry Point & Main Loop
+-- ============================================================================
+
+main :: IO ()
+main = do
+  putStrLn (hprologInfo)
+  putStrLn "Type ':help' for commands or enter a query directly."
+  args <- getArgs
+  st0 <- loadFilesReplace initialState args
+
+  runInputT defaultSettings (replLoop st0)
+
+replLoop :: ReplState -> InputT IO ()
+replLoop st = do
+  let prompt = if stShowStrategy st
+                 then "[" ++ show (stStrategy st) ++ "]" ++ " ?- "
+                 else " ?- "
+  mLine <- getInputLine prompt
+  case mLine of
+    Nothing   -> outputStrLn ""
+    Just line -> handleInput st (trim line)
+
+-- ============================================================================
+-- 3. Command & Query Dispatch
+-- ============================================================================
+
+handleInput :: ReplState -> String -> InputT IO ()
+handleInput st "" = replLoop st
+handleInput st (':' : rest) = handleMetaCommand st (splitCmd rest)
+handleInput st line =
+  case stripTrailingDot line of
+    "halt"    -> pure ()
+    "listing" -> liftIO (printListing st) >> replLoop st
+    "make"    -> liftIO (reloadAll st) >>= replLoop
+    _         ->
+      case parseGoalStr line of
+        Left err   -> outputStrLn (formatParseError err) >> replLoop st
+        Right goal -> handleGoal st goal
+
+handleMetaCommand :: ReplState -> (String, String) -> InputT IO ()
+handleMetaCommand st (cmd, arg) =
+  case cmd of
+    "q"       -> pure ()
+    "quit"    -> pure ()
+    "h"       -> liftIO printHelp >> replLoop st
+    "help"    -> liftIO printHelp >> replLoop st
+    "ls"      -> liftIO (printListing st) >> replLoop st
+    "listing" -> liftIO (printListing st) >> replLoop st
+    "clear"   -> liftIO clearScreen >> replLoop st
+    "reset"   -> do
+      outputStrLn "Knowledge base cleared."
+      replLoop st { stProgram = [], stFiles = [] }
+    "dfs"     -> do
+      outputStrLn "Strategy switched to DFS (depth-first search)."
+      replLoop st { stStrategy = DFS }
+    "bfs"     -> do
+      outputStrLn "Strategy switched to BFS (breadth-first search)."
+      replLoop st { stStrategy = BFS }
+    "strategy" -> toggleStrategy st arg >>= replLoop
+    "l"       -> liftIO (loadOneFile st arg) >>= replLoop
+    "load"    -> liftIO (loadOneFile st arg) >>= replLoop
+    "r"       -> liftIO (reloadAll st) >>= replLoop
+    "reload"  -> liftIO (reloadAll st) >>= replLoop
+    "a"       -> liftIO (assertClause st arg) >>= replLoop
+    "assert"  -> liftIO (assertClause st arg) >>= replLoop
+    "ast"     -> liftIO (showAst arg) >> replLoop st
+    "unify"   -> liftIO (showUnify arg) >> replLoop st
+    _         -> do
+      outputStrLn ("Unknown command ':" ++ cmd ++ "'. Type ':help'.")
+      replLoop st
+
+toggleStrategy :: ReplState -> String -> InputT IO ReplState
+toggleStrategy st arg =
+  case arg of
+    ""     -> setShow (not (stShowStrategy st))
+    "show" -> setShow True
+    "hide" -> setShow False
+    _      -> do
+      outputStrLn "Usage: :strategy [show|hide]"
+      pure st
+  where
+    setShow True = do
+      outputStrLn ("Search strategy will be shown in prompt (" ++ show (stStrategy st) ++ ").")
+      pure st { stShowStrategy = True }
+    setShow False = do
+      outputStrLn "Search strategy hidden from prompt."
+      pure st { stShowStrategy = False }
+
+handleGoal :: ReplState -> Goal -> InputT IO ()
+handleGoal st [Struct "consult" [Struct file []]] =
+  liftIO (loadOneFile st file) >>= replLoop
+handleGoal st [listTerm@(Struct "." [_, _])] =
+  case extractAtomList listTerm of
+    Just files | not (null files) -> liftIO (loadFilesAppend st files) >>= replLoop
+    _ -> liftIO (runQuery st [listTerm]) >> replLoop st
+handleGoal st goal =
+  liftIO (runQuery st goal) >> replLoop st
+
+-- ============================================================================
+-- 4. Execution & Inspection Actions
+-- ============================================================================
+
+runQuery :: ReplState -> Goal -> IO ()
+runQuery st goal =
+  let answers = solveWith (stStrategy st) (stProgram st) goal
+  in stepAnswers answers
+
+-- Lazily prints one answer at a time; never forces 'rest' until ';' is entered.
+stepAnswers :: [Subst] -> IO ()
+stepAnswers [] = putStrLn "false."
+stepAnswers answers = go answers
+  where
+    go [] = putStrLn "false."
+    go (s : rest) = do
+      putStr ("  " ++ prettySubst s)
+      hFlush stdout
+      eof <- isEOF
+      if eof
+        then pure()
+        else do
+          cmd <- trim <$> getLine
+          if cmd == ";"
+            then go rest
+            else pure ()
+
+assertClause :: ReplState -> String -> IO ReplState
+assertClause st "" = do
+  putStrLn "Usage: :assert <fact or rule>.  e.g. :assert parent(luis, ana)."
+  pure st
+assertClause st input =
+  case parseClauseStr input of
+    Left err -> putStrLn (formatParseError err) >> pure st
+    Right c  -> do
+      putStrLn ("Added: " ++ prettyClause c)
+      pure st { stProgram = stProgram st ++ [c] }
+
+showAst :: String -> IO ()
+showAst "" = putStrLn "Usage: :ast <term>  e.g. :ast [1, 2, X]"
+showAst input =
+  case parseTermStr input of
+    Left err   -> putStrLn (formatParseError err)
+    Right term -> do
+      putStrLn ("  Prolog : " ++ prettyTerm term)
+      putStrLn ("  Haskell: " ++ show term)
+
+showUnify :: String -> IO ()
+showUnify "" = putStrLn "Usage: :unify <t1 = t2, ...>  e.g. :unify f(X) = f(a), Y = g(X)"
+showUnify input =
+  case parseEquationsStr input of
+    Left err  -> putStrLn (formatParseError err)
+    Right eqs ->
+      case unifyAll eqs of
+        Nothing -> putStrLn "  false. (failed to unify / occurs check)"
+        Just s  -> putStrLn ("  MGU: " ++ prettySubst s)
+
+printListing :: ReplState -> IO ()
+printListing st =
+  case stProgram st of
+    [] -> putStrLn "(Knowledge base is empty)"
+    p  -> putStr (prettyProgram p)
+
+-- ============================================================================
+-- 5. File Loading (.pl files)
+-- ============================================================================
+
+loadOneFile :: ReplState -> FilePath -> IO ReplState
+loadOneFile st "" = putStrLn "Usage: :load <file.pl>" >> pure st
+loadOneFile st path = do
+  res <- readAndParseFile path
+  case res of
+    Left err -> putStrLn err >> pure st
+    Right (realPath, clauses) -> do
+      putStrLn ("Loaded '" ++ realPath ++ "' (" ++ show (length clauses) ++ " clauses).")
+      pure st
+        { stProgram = stProgram st ++ clauses
+        , stFiles   = nub (stFiles st ++ [realPath])
+        }
+
+loadFilesAppend :: ReplState -> [FilePath] -> IO ReplState
+loadFilesAppend st []       = pure st
+loadFilesAppend st (f : fs) = do
+  st' <- loadOneFile st f
+  loadFilesAppend st' fs
+
+loadFilesReplace :: ReplState -> [FilePath] -> IO ReplState
+loadFilesReplace st [] = pure st
+loadFilesReplace st files = loadFilesAppend st { stProgram = [], stFiles = [] } files
+
+reloadAll :: ReplState -> IO ReplState
+reloadAll st =
+  case stFiles st of
+    []    -> putStrLn "No loaded files to reload." >> pure st
+    files -> do
+      results <- mapM readAndParseFile files
+      let errors = [ err | Left err <- results ]
+      if null errors
+        then do
+          let loaded = [ (p, cs) | Right (p, cs) <- results ]
+          mapM_ (\(p, cs) -> putStrLn ("Loaded '" ++ p ++ "' (" ++ show (length cs) ++ " clauses).")) loaded
+          pure st
+            { stProgram = concatMap snd loaded
+            , stFiles   = nub (map fst loaded)
+            }
+        else do
+          mapM_ putStrLn errors
+          pure st
+
+readAndParseFile :: FilePath -> IO (Either String (FilePath, Program))
+readAndParseFile path = do
+  attempt <- tryRead path
+  case attempt of
+    Right content -> parseLoaded path content
+    Left _ | not (".pl" `isSuffixOf` path) -> do
+      let withExt = path ++ ".pl"
+      attempt2 <- tryRead withExt
+      case attempt2 of
+        Right content -> parseLoaded withExt content
+        Left _        -> pure (Left ("Could not open '" ++ path ++ "' or '" ++ withExt ++ "'."))
+    Left _ -> pure (Left ("Could not open '" ++ path ++ "'."))
+  where
+    tryRead :: FilePath -> IO (Either IOException String)
+    tryRead p = try (readFile p)
+
+    parseLoaded :: FilePath -> String -> IO (Either String (FilePath, Program))
+    parseLoaded realPath content =
+      case parseProgram content of
+        Left err      -> pure (Left ("Error parsing '" ++ realPath ++ "': " ++ formatParseError err))
+        Right clauses -> pure (Right (realPath, clauses))
+
+-- ============================================================================
+-- 6. Small Helpers & Help Text
+-- ============================================================================
+
+formatParseError :: String -> String
+formatParseError err
+  | "Lexical error:" `isPrefixOf` err = err
+  | otherwise                         = "Syntax error: " ++ err
+
+clearScreen :: IO ()
+clearScreen = putStr "\ESC[2J\ESC[3J\ESC[H" >> hFlush stdout
+
+extractAtomList :: Term -> Maybe [String]
+extractAtomList (Struct "[]" [])                  = Just []
+extractAtomList (Struct "." [Struct name [], tl]) = (name :) <$> extractAtomList tl
+extractAtomList _                                 = Nothing
+
+trim :: String -> String
+trim = dropWhile isSpace . reverse . dropWhile isSpace . reverse
+
+stripTrailingDot :: String -> String
+stripTrailingDot s =
+  case reverse s of
+    ('.' : rest) -> trim (reverse rest)
+    _            -> s
+
+splitCmd :: String -> (String, String)
+splitCmd s =
+  let (cmd, rest) = break isSpace (trim s)
+  in (cmd, trim rest)
+
+printHelp :: IO ()
+printHelp = putStr $ unlines
+  [ hprologInfo
+  , ""
+  , "Prolog syntax:"
+  , "  <query>.               Run a query (use ';' for more answers)"
+  , "  [file].                Load file.pl into the knowledge base"
+  , "  consult(file).         Same as [file]."
+  , "  make.                  Reload all loaded .pl files"
+  , "  listing.               Show all loaded clauses"
+  , "  halt.                  Exit"
+  , ""
+  , "Knowledge base:"
+  , "  :load <file.pl>        Load a .pl file (:l)"
+  , "  :reload                Reload loaded files (:r)"
+  , "  :assert <clause>.      Add a fact or rule live (:a)"
+  , "  :listing               Show all loaded clauses (:ls)"
+  , "  :reset                 Reset the knowledge base"
+  , ""
+  , "Search:"
+  , "  :dfs / :bfs            Switch search strategy (DFS vs BFS)"
+  , "  :strategy [show|hide]  Show or hide strategy in prompt"
+  , "  :ast <term>            Show internal Haskell AST vs Prolog syntax"
+  , "  :unify <t1 = t2, ...>  Run unifyAll directly (with occurs check)"
+  , ""
+  , "Session:"
+  , "  :clear                 Clear the console screen"
+  , "  :help                  Show this help message (:h)"
+  , "  :quit                  Exit (:q)"
+  , ""
+  ]
