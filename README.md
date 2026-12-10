@@ -1,1 +1,116 @@
+# HProlog
+
 HProlog is a minimalist logic programming interpreter written in pure Haskell for a Declarative Programming course.
+
+It implements pure SLD resolution over definite (Horn) clauses, equation-based unification algorithms, lazy SLD derivation trees, and selectable depth-first (DFS) or breadth-first (BFS) search strategies—all wrapped in an interactive REPL.
+
+## Features
+
+- **Pure SLD Resolution**: Leftmost literal selection rule with step-indexed variable renaming.
+- **Unification with Occurs Check**: Computes Most General Unifiers (`unify` / `unifyAll`) and rejects cyclic terms such as `X = f(X)`.
+- **Lazy SLD Trees (DFS & BFS)**: Uses Haskell's lazy evaluation to construct potentially infinite SLD trees on demand, letting you switch between `DFS` (chronological backtracking) and `BFS` (complete search).
+- **Prolog Syntax & List Sugar**: Supports facts, rules (`:-`), single-quoted atoms (`'...'` with `''` escapes), numbers (as 0-arity atoms), anonymous variables (`_`), `%` line comments, and list notation (`[]`, `[a, b]`, `[H | T]`).
+- **Interactive REPL**: Built with `haskeline`, featuring interactive answer stepping (`;` for more answers), live `:assert`, file loading/reloading, `:ast` inspection, and standalone `:unify` equation solving.
+- **Pure Scope**: By design, there are no cuts (`!`), arithmetic evaluation (`is`), or side-effect built-ins—only pure logic programming.
+
+## Project Structure
+
+```text
+HProlog/
+├── app/
+│   └── Main.hs          # Interactive REPL and CLI entry point
+├── src/
+│   ├── Syntax.hs        # Core AST (Term, Clause, Program, Goal, Subst)
+│   ├── Unify.hs         # Substitutions, occurs check, and MGU solver
+│   ├── Solver.hs        # Variable renaming, SLD step resolution, answer extraction
+│   ├── Search.hs        # Lazy SLDTree construction and DFS / BFS traversals
+│   ├── Pretty.hs        # Prolog syntax pretty-printer
+│   └── Parser.hs        # Tokenizer, recursive-descent parser
+│   
+└── hprolog.cabal        # Cabal package definition
+```
+
+## Getting Started
+
+### Prerequisites
+
+- GHC supporting `GHC2021` (`base >= 4.17 && < 5`)
+- Cabal (`cabal-version: 3.0`)
+- `haskeline` (automatically resolved by Cabal)
+
+### Build & Run
+
+```bash
+# Build library and executable
+cabal build
+
+# Start the interactive REPL
+cabal run hprolog
+
+# Start the REPL with one or more .pl files preloaded
+cabal run hprolog -- path/to/file.pl
+```
+
+## REPL Usage
+
+### Example Session
+
+```text
+HProlog 0.8.0 — Pure Haskell Prolog Interpreter.
+Type ':help' for commands or enter a query directly.
+ ?- :load examples/peano.pl
+Loaded 'examples/peano.pl' (4 clauses).
+ ?- add(s(z), s(s(z)), R).
+  R = s(s(s(z))).;
+false.
+ ?- :bfs
+Strategy switched to BFS (breadth-first search).
+ ?- :strategy show
+Search strategy will be shown in prompt (BFS).
+[BFS] ?- peano(N).
+  N = z.;
+  N = s(z).;
+  N = s(s(z)).
+[BFS] ?- :unify f(X) = f(a), Y = g(X)
+  MGU: X = a, Y = g(a).
+[BFS] ?- :unify X = f(X)
+  false. (failed to unify / occurs check)
+[BFS] ?- :ast [1, 2, X]
+  Prolog : [1, 2, X]
+  Haskell: Struct "." [Struct "1" [],Struct "." [Struct "2" [],Struct "." [Var "X",Struct "[]" []]]]
+```
+
+Press `;` after an answer to request the next solution, or press `Enter` to stop.
+
+### Prolog-Style Commands
+
+| Command | Description |
+| --- | --- |
+| `<query>.` | Run a query (the trailing `.` is optional at the REPL prompt) |
+| `[file].` / `[f1, f2].` | Load `.pl` file(s) into the knowledge base |
+| `consult(file).` | Load `file.pl` into the knowledge base |
+| `make.` | Reload all currently loaded `.pl` files from disk |
+| `listing.` | Print all clauses in the knowledge base |
+| `halt.` | Exit the REPL |
+
+### Meta-Commands
+
+| Command | Alias | Description |
+| --- | --- | --- |
+| `:load <file.pl>` | `:l` | Load a `.pl` file (`.pl` extension is optional) |
+| `:reload` | `:r` | Reload all loaded `.pl` files |
+| `:assert <clause>.` | `:a` | Add a fact or rule live to the knowledge base |
+| `:listing` | `:ls` | Print all clauses in the knowledge base |
+| `:reset` | — | Clear the knowledge base and loaded file list |
+| `:dfs` | — | Switch search strategy to Depth-First Search |
+| `:bfs` | — | Switch search strategy to Breadth-First Search |
+| `:strategy [show\|hide]` | — | Toggle or set whether `[DFS]` / `[BFS]` appears in the prompt |
+| `:ast <term>` | — | Show both Prolog pretty output and the internal Haskell `Term` AST |
+| `:unify <t1 = t2, ...>` | — | Solve unification equations directly with occurs check |
+| `:clear` | — | Clear the terminal screen |
+| `:help` | `:h` | Show the built-in command reference |
+| `:quit` | `:q` | Exit the REPL |
+
+## License
+
+This project is license free
