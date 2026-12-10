@@ -4,6 +4,8 @@ HProlog is a minimalist logic programming interpreter written in pure Haskell fo
 
 It implements pure SLD resolution over definite (Horn) clauses, equation-based unification algorithms, lazy SLD derivation trees, and selectable depth-first (DFS) or breadth-first (BFS) search strategies—all wrapped in an interactive REPL.
 
+<img src="assets/demo.gif" height="100">
+
 ## Features
 
 - **Pure SLD Resolution**: Leftmost literal selection rule with step-indexed variable renaming.
