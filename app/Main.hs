@@ -3,7 +3,8 @@ module Main where
 
 import Control.Exception (IOException, displayException, try)
 import Data.Char (isSpace)
-import Data.List (isPrefixOf, isSuffixOf, nub)
+import Data.List (isPrefixOf, isSuffixOf)
+import System.Directory (canonicalizePath)
 import System.Environment (getArgs)
 import System.IO (hFlush, isEOF, readFile', stdout)
 import System.IO.Error (isDoesNotExistError)
@@ -48,20 +49,29 @@ hprologInfo = "HProlog " ++ hprologVersion ++ " — Pure Haskell Prolog Interpre
 -- 1. REPL State
 -- ============================================================================
 
+data LoadedFile = LoadedFile
+  { lfCanonical :: FilePath
+  , lfDisplay   :: FilePath
+  , lfClauses   :: Program
+  }
+
 data ReplState = ReplState
-  { stProgram      :: Program
+  { stLoadedFiles  :: [LoadedFile]
+  , stAsserted     :: Program
   , stStrategy     :: Strategy
   , stShowStrategy :: Bool
-  , stFiles        :: [FilePath]
   }
 
 initialState :: ReplState
 initialState = ReplState
-  { stProgram      = []
+  { stLoadedFiles  = []
+  , stAsserted     = []
   , stStrategy     = DFS
   , stShowStrategy = False
-  , stFiles        = []
   }
+
+currentProgram :: ReplState -> Program
+currentProgram st = concatMap lfClauses (stLoadedFiles st) ++ stAsserted st
 
 -- ============================================================================
 -- 2. Entry Point & Main Loop
@@ -115,7 +125,7 @@ handleMetaCommand st (cmd, arg) =
     "clear"   -> liftIO clearScreen >> replLoop st
     "reset"   -> do
       outputStrLn "Knowledge base cleared."
-      replLoop st { stProgram = [], stFiles = [] }
+      replLoop st { stLoadedFiles = [], stAsserted = [] }
     "dfs"     -> do
       outputStrLn "Strategy switched to DFS (depth-first search)."
       replLoop st { stStrategy = DFS }
@@ -168,7 +178,7 @@ handleGoal st goal =
 
 runQuery :: ReplState -> Goal -> IO ()
 runQuery st goal =
-  let answers = solveWith (stStrategy st) (stProgram st) goal
+  let answers = solveWith (stStrategy st) (currentProgram st) goal
   in stepAnswers answers
 
 -- Lazily prints one answer at a time; never forces 'rest' until ';' is entered.
@@ -198,7 +208,7 @@ assertClause st input =
     Left err -> putStrLn (formatParseError err) >> pure st
     Right c  -> do
       putStrLn ("Added: " ++ prettyClause c)
-      pure st { stProgram = stProgram st ++ [c] }
+      pure st { stAsserted = stAsserted st ++ [c] }
 
 showAst :: String -> IO ()
 showAst "" = putStrLn "Usage: :ast <term>  e.g. :ast [1, 2, X]"
@@ -221,7 +231,7 @@ showUnify input =
 
 printListing :: ReplState -> IO ()
 printListing st =
-  case stProgram st of
+  case currentProgram st of
     [] -> putStrLn "(Knowledge base is empty)"
     p  -> putStr (prettyProgram p)
 
@@ -236,11 +246,24 @@ loadOneFile st path = do
   case res of
     Left err -> putStrLn err >> pure st
     Right (realPath, clauses) -> do
-      putStrLn ("Loaded '" ++ realPath ++ "' (" ++ show (length clauses) ++ " clauses).")
-      pure st
-        { stProgram = stProgram st ++ clauses
-        , stFiles   = nub (stFiles st ++ [realPath])
-        }
+      canonPath <- resolveCanonical realPath
+      let entry = LoadedFile canonPath realPath clauses
+          exists = any (\lf -> lfCanonical lf == canonPath) (stLoadedFiles st)
+          files' = upsertLoadedFile entry (stLoadedFiles st)
+          verb = if exists then "Reloaded" else "Loaded"
+      putStrLn (verb ++ " '" ++ realPath ++ "' (" ++ show (length clauses) ++ " clauses).")
+      pure st { stLoadedFiles = files' }
+
+upsertLoadedFile :: LoadedFile -> [LoadedFile] -> [LoadedFile]
+upsertLoadedFile entry [] = [entry]
+upsertLoadedFile entry (lf : rest)
+  | lfCanonical lf == lfCanonical entry = entry : rest
+  | otherwise = lf : upsertLoadedFile entry rest
+
+resolveCanonical :: FilePath -> IO FilePath
+resolveCanonical p = do
+  res <- try (canonicalizePath p) :: IO (Either IOException FilePath)
+  pure (either (const p) id res)
 
 loadFilesAppend :: ReplState -> [FilePath] -> IO ReplState
 loadFilesAppend st []       = pure st
@@ -250,26 +273,36 @@ loadFilesAppend st (f : fs) = do
 
 loadFilesReplace :: ReplState -> [FilePath] -> IO ReplState
 loadFilesReplace st [] = pure st
-loadFilesReplace st files = loadFilesAppend st { stProgram = [], stFiles = [] } files
+loadFilesReplace st files =
+  loadFilesAppend st { stLoadedFiles = [], stAsserted = [] } files
 
 reloadAll :: ReplState -> IO ReplState
 reloadAll st =
-  case stFiles st of
+  case stLoadedFiles st of
     []    -> putStrLn "No loaded files to reload." >> pure st
     files -> do
-      results <- mapM readAndParseFile files
+      results <- mapM reloadEntry files
       let errors = [ err | Left err <- results ]
       if null errors
         then do
-          let loaded = [ (p, cs) | Right (p, cs) <- results ]
-          mapM_ (\(p, cs) -> putStrLn ("Loaded '" ++ p ++ "' (" ++ show (length cs) ++ " clauses).")) loaded
-          pure st
-            { stProgram = concatMap snd loaded
-            , stFiles   = nub (map fst loaded)
-            }
+          let loaded = [ lf | Right lf <- results ]
+          mapM_ (\lf -> putStrLn ("Loaded '" ++ lfDisplay lf ++ "' (" ++ show (length (lfClauses lf)) ++ " clauses).")) loaded
+          case length (stAsserted st) of
+            0 -> pure ()
+            n -> putStrLn ("Kept " ++ show n ++ " asserted clause(s).")
+          pure st { stLoadedFiles = loaded }
         else do
           mapM_ putStrLn errors
           pure st
+  where
+    reloadEntry :: LoadedFile -> IO (Either String LoadedFile)
+    reloadEntry lf = do
+      res <- readAndParseFile (lfDisplay lf)
+      case res of
+        Left err -> pure (Left err)
+        Right (realPath, clauses) -> do
+          canonPath <- resolveCanonical realPath
+          pure (Right (LoadedFile canonPath realPath clauses))
 
 readAndParseFile :: FilePath -> IO (Either String (FilePath, Program))
 readAndParseFile path = do

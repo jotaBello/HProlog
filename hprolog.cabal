@@ -24,4 +24,5 @@ executable hprolog
     main-is:          Main.hs
     hs-source-dirs:   app
     build-depends:    hprolog
+                    , directory
                     , haskeline
