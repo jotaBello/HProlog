@@ -176,44 +176,44 @@ parseClauseWith requireDot toks = do
         _ -> Left "Expected '.' or ':-' after clause head."
 
 -- ============================================================================
--- 3. Anonymous Variable Freshening ('_' -> '_1', '_2', ...)
+-- 3. Anonymous Variable Freshening ('_' -> '_1' in clauses, '_#1' in queries)
 -- ============================================================================
 
--- Picks the next '_k' name not already present in 'used'.
-freshAnon :: [Var] -> Int -> (Int, Var)
-freshAnon used n =
-  let candidate = "_" ++ show n
+-- Picks the next '<prefix>k' name not already present in 'used'.
+freshAnon :: String -> [Var] -> Int -> (Int, Var)
+freshAnon prefix used n =
+  let candidate = prefix ++ show n
   in if candidate `elem` used
-       then freshAnon used (n + 1)
+       then freshAnon prefix used (n + 1)
        else (n + 1, candidate)
 
-freshenTerm :: [Var] -> Int -> Term -> (Int, Term)
-freshenTerm used n (Var "_") =
-  let (n', v) = freshAnon used n
+freshenTerm :: String -> [Var] -> Int -> Term -> (Int, Term)
+freshenTerm prefix used n (Var "_") =
+  let (n', v) = freshAnon prefix used n
   in (n', Var v)
-freshenTerm _ n (Var v) = (n, Var v)
-freshenTerm used n (Struct name args) =
-  let (n', args') = freshenTerms used n args
+freshenTerm _ _ n (Var v) = (n, Var v)
+freshenTerm prefix used n (Struct name args) =
+  let (n', args') = freshenTerms prefix used n args
   in (n', Struct name args')
 
-freshenTerms :: [Var] -> Int -> [Term] -> (Int, [Term])
-freshenTerms _ n [] = (n, [])
-freshenTerms used n (t : ts) =
-  let (n1, t')  = freshenTerm used n t
-      (n2, ts') = freshenTerms used n1 ts
+freshenTerms :: String -> [Var] -> Int -> [Term] -> (Int, [Term])
+freshenTerms _ _ n [] = (n, [])
+freshenTerms prefix used n (t : ts) =
+  let (n1, t')  = freshenTerm prefix used n t
+      (n2, ts') = freshenTerms prefix used n1 ts
   in (n2, t' : ts')
 
 freshenClause :: Clause -> Clause
 freshenClause c@(Clause h body) =
   let used        = varsInClause c
-      (n1, h')    = freshenTerm used 1 h
-      (_,  body') = freshenTerms used n1 body
+      (n1, h')    = freshenTerm "_" used 1 h
+      (_,  body') = freshenTerms "_" used n1 body
   in Clause h' body'
 
 freshenGoal :: Goal -> Goal
 freshenGoal goal =
   let used = varsInGoal goal
-  in snd (freshenTerms used 1 goal)
+  in snd (freshenTerms "_#" used 1 goal)
 
 freshenEquations :: [(Term, Term)] -> [(Term, Term)]
 freshenEquations eqs = snd (go 1 eqs)
@@ -224,8 +224,8 @@ freshenEquations eqs = snd (go 1 eqs)
     go :: Int -> [(Term, Term)] -> (Int, [(Term, Term)])
     go n [] = (n, [])
     go n ((t1, t2) : rest) =
-      let (n1, t1')   = freshenTerm used n t1
-          (n2, t2')   = freshenTerm used n1 t2
+      let (n1, t1')   = freshenTerm "_#" used n t1
+          (n2, t2')   = freshenTerm "_#" used n1 t2
           (n3, rest') = go n2 rest
       in (n3, (t1', t2') : rest')
 

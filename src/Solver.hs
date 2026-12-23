@@ -6,12 +6,14 @@ module Solver
   , resolveStep
   , restrictSubst
   , extractAnswer
+  , extractAnswerFor
   ) where
 
 import Data.Char (isDigit)
+import Data.List (nub)
 import Data.Maybe (mapMaybe)
 import Text.Read (readMaybe)
-import Syntax (Term(..), Clause(..), Var, Program, Goal, Subst, varsInGoal)
+import Syntax (Term(..), Clause(..), Var, Program, Goal, Subst, isAnonVar, varsInGoal, varsInTerm)
 import Unify (applySubst, applySubstGoal, unify)
 
 -- ============================================================================
@@ -76,13 +78,40 @@ restrictSubst :: [Var] -> Subst -> Subst
 restrictSubst vars subst =
   [ (v, t) | (v, t) <- subst, v `elem` vars, t /= Var v ]
 
--- Restricts the accumulated substitution of an SLD refutation
--- to the variables occurring in the initial goal, eliminating internal
--- renamed variables that are directly aliased by goal variables.
+-- Restricts the accumulated substitution of an SLD refutation to the visible
+-- (non-anonymous) variables occurring in the initial goal, eliminating internal
+-- renamed variable aliases and formatting any remaining anonymous vars cleanly.
 extractAnswer :: Goal -> Subst -> Subst
-extractAnswer initialGoal subst =
-  let goalVars = varsInGoal initialGoal
-  in eliminateInternalAliases goalVars (restrictSubst goalVars subst)
+extractAnswer initialGoal = extractAnswerFor (varsInGoal initialGoal)
+
+-- Same answer cleanup over an explicit list of query/equation variables.
+extractAnswerFor :: [Var] -> Subst -> Subst
+extractAnswerFor allVars subst =
+  let visibleVars = filter (not . isAnonVar) allVars
+      restricted  = restrictSubst visibleVars subst
+      aliased     = eliminateInternalAliases visibleVars restricted
+  in beautifyAnonVars allVars aliased
+
+-- Replaces any leftover internal anonymous markers ('_#1', ...) inside answer
+-- terms with readable names ('_1', '_2', ...) that do not collide with 'allVars'
+-- or any other variables appearing in the substitution.
+beautifyAnonVars :: [Var] -> Subst -> Subst
+beautifyAnonVars allVars subst =
+  let existing = nub (allVars ++ concatMap (varsInTerm . snd) subst)
+      anonVars = nub (filter isAnonVar (concatMap (varsInTerm . snd) subst))
+      (_, _, mapping) = foldl pickName (existing, 1 :: Int, []) anonVars
+      aliasSub = [ (a, Var r) | (a, r) <- mapping ]
+  in [ (v, applySubst aliasSub t) | (v, t) <- subst ]
+  where
+    pickName (used, n, acc) anon =
+      let (n', name) = nextFresh used n
+      in (name : used, n', (anon, name) : acc)
+
+    nextFresh used n =
+      let candidate = "_" ++ show n
+      in if candidate `elem` used
+           then nextFresh used (n + 1)
+           else (n + 1, candidate)
 
 -- Rewrites internal variables u (not in goalVars) directly aliased by one or
 -- more goal variables (v = u) to a representative goal variable, then drops

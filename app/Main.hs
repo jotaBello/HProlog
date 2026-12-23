@@ -3,7 +3,7 @@ module Main where
 
 import Control.Exception (IOException, displayException, try)
 import Data.Char (isSpace)
-import Data.List (isPrefixOf, isSuffixOf)
+import Data.List (isPrefixOf, isSuffixOf, nub)
 import System.Directory (canonicalizePath)
 import System.Environment (getArgs)
 import System.IO (hFlush, readFile', stdout)
@@ -21,8 +21,9 @@ import System.Console.Haskeline
   , runInputT
   )
 
-import Syntax (Term(..), Program, Goal, Subst)
+import Syntax (Term(..), Program, Goal, Subst, varsInTerm)
 import Unify (unifyAll)
+import Solver (extractAnswerFor)
 import Search (Strategy(..), solveWith)
 import Pretty
   ( prettyTerm
@@ -238,7 +239,9 @@ showUnify input =
     Right eqs ->
       case unifyAll eqs of
         Nothing -> putStrLn "  false. (failed to unify / occurs check)"
-        Just s  -> putStrLn ("  MGU: " ++ prettySubst s)
+        Just s  ->
+          let eqVars = nub (concatMap (\(t1, t2) -> varsInTerm t1 ++ varsInTerm t2) eqs)
+          in putStrLn ("  MGU: " ++ prettySubst (extractAnswerFor eqVars s))
 
 printListing :: ReplState -> IO ()
 printListing st =

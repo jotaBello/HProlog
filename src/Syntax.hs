@@ -20,8 +20,10 @@ module Syntax
   , varsInClause
   , isFact
   , isGround
+  , isAnonVar
   ) where
 
+import Data.Char (isDigit)
 import Data.List (nub)
 
 -- ============================================================================
@@ -102,3 +104,9 @@ isFact = null . clauseBody
 
 isGround :: Term -> Bool
 isGround = null . varsInTerm
+
+-- Identifies anonymous wildcard variables freshened by the parser ('_#1', ...).
+-- The '#' cannot appear in identifiers parsed from Prolog source.
+isAnonVar :: Var -> Bool
+isAnonVar ('_' : '#' : ds) = not (null ds) && all isDigit ds
+isAnonVar _                = False
