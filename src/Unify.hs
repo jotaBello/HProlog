@@ -8,7 +8,7 @@ module Unify
   , unifyAll
   ) where
 
-import Syntax (Term(..), Var, Goal, Subst, varsInTerm)
+import Syntax (Term(..), Var, Goal, Subst)
 
 -- ============================================================================
 -- 1. Substitutions
@@ -42,7 +42,8 @@ composeSubst s2 s1 = updatedS1 ++ newFromS2
 -- ============================================================================
 
 occursIn :: Var -> Term -> Bool
-occursIn v t = v `elem` varsInTerm t
+occursIn v (Var x)         = v == x
+occursIn v (Struct _ args) = any (occursIn v) args
 
 -- Unifies two terms and returns their Most General Unifier (MGU), if one exists.
 unify :: Term -> Term -> Maybe Subst

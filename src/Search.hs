@@ -56,15 +56,16 @@ dfs (Success subst)   = [subst]
 dfs (Fail _)          = []
 dfs (Node _ children) = concatMap dfs children
 
--- Breadth-First Search.
+-- Breadth-First Search using a two-list FIFO queue (amortized O(1) operations).
 bfs :: SLDTree -> [Subst]
-bfs root = go [root]
+bfs root = go [root] []
   where
-    go :: [SLDTree] -> [Subst]
-    go [] = []
-    go (Success subst   : queue) = subst : go queue
-    go (Fail _          : queue) = go queue
-    go (Node _ children : queue) = go (queue ++ children)
+    go :: [SLDTree] -> [SLDTree] -> [Subst]
+    go [] [] = []
+    go [] back = go (reverse back) []
+    go (Success subst   : front) back = subst : go front back
+    go (Fail _          : front) back = go front back
+    go (Node _ children : front) back = go front (reverse children ++ back)
 
 -- ============================================================================
 -- 3. High-Level Query Runners
