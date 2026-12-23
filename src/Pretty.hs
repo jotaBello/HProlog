@@ -75,7 +75,7 @@ prettyGoal :: Goal -> String
 prettyGoal []    = "[]"
 prettyGoal terms = intercalate ", " (map prettyTerm terms)
 
--- Formats a single computed answer substitution (src).
+-- Formats a single computed answer substitution.
 prettySubst :: Subst -> String
 prettySubst []       = "true."
 prettySubst bindings =

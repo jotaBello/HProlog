@@ -83,7 +83,7 @@ currentProgram st = concatMap lfClauses (stLoadedFiles st) ++ stAsserted st
 
 main :: IO ()
 main = do
-  putStrLn (hprologInfo)
+  putStrLn hprologInfo
   putStrLn "Type ':help' for commands or enter a query directly."
   args <- getArgs
   st0 <- loadFilesReplace initialState args

@@ -70,7 +70,7 @@ resolveStep :: Program -> Int -> Goal -> [(Goal, Subst)]
 resolveStep prog step goal = mapMaybe (resolveWithClause step goal) prog
 
 -- ============================================================================
--- 3. Computed Answer Extraction (src)
+-- 3. Computed Answer Extraction
 -- ============================================================================
 
 -- Keeps only bindings for variables in the given list (discarding trivial X = X).
