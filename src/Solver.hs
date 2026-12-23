@@ -12,7 +12,7 @@ import Data.Char (isDigit)
 import Data.Maybe (mapMaybe)
 import Text.Read (readMaybe)
 import Syntax (Term(..), Clause(..), Var, Program, Goal, Subst, varsInGoal)
-import Unify (applySubstGoal, unify)
+import Unify (applySubst, applySubstGoal, unify)
 
 -- ============================================================================
 -- 1. Variable Renaming
@@ -77,6 +77,40 @@ restrictSubst vars subst =
   [ (v, t) | (v, t) <- subst, v `elem` vars, t /= Var v ]
 
 -- Restricts the accumulated substitution of an SLD refutation
--- to the variables occurring in the initial goal.
+-- to the variables occurring in the initial goal, eliminating internal
+-- renamed variables that are directly aliased by goal variables.
 extractAnswer :: Goal -> Subst -> Subst
-extractAnswer initialGoal = restrictSubst (varsInGoal initialGoal)
+extractAnswer initialGoal subst =
+  let goalVars = varsInGoal initialGoal
+  in eliminateInternalAliases goalVars (restrictSubst goalVars subst)
+
+-- Rewrites internal variables u (not in goalVars) directly aliased by one or
+-- more goal variables (v = u) to a representative goal variable, then drops
+-- trivial bindings v = v.
+eliminateInternalAliases :: [Var] -> Subst -> Subst
+eliminateInternalAliases goalVars subst =
+  [ (v, t')
+  | (v, t) <- subst
+  , let t' = applySubst aliasSubst t
+  , t' /= Var v
+  ]
+  where
+    goalAliases :: [(Var, Var)]
+    goalAliases =
+      [ (u, v)
+      | v <- goalVars
+      , Just (Var u) <- [lookup v subst]
+      , u `notElem` goalVars
+      ]
+
+    -- Picks the last goal variable (in goalVars order) bound to each internal var,
+    -- so e.g. [(X, A_1), (Y, A_1)] simplifies to X = Y.
+    aliasSubst :: Subst
+    aliasSubst =
+      foldr
+        (\(u, v) acc ->
+           case lookup u acc of
+             Nothing -> (u, Var v) : acc
+             Just _  -> acc)
+        []
+        goalAliases
