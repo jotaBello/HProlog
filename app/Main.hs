@@ -1,11 +1,12 @@
 {-# LANGUAGE CPP #-}
 module Main where
 
-import Control.Exception (IOException, try)
+import Control.Exception (IOException, displayException, try)
 import Data.Char (isSpace)
 import Data.List (isPrefixOf, isSuffixOf, nub)
 import System.Environment (getArgs)
-import System.IO (hFlush, isEOF, stdout)
+import System.IO (hFlush, isEOF, readFile', stdout)
+import System.IO.Error (isDoesNotExistError)
 
 import Control.Monad.IO.Class (liftIO)
 import System.Console.Haskeline
@@ -275,16 +276,25 @@ readAndParseFile path = do
   attempt <- tryRead path
   case attempt of
     Right content -> parseLoaded path content
-    Left _ | not (".pl" `isSuffixOf` path) -> do
-      let withExt = path ++ ".pl"
-      attempt2 <- tryRead withExt
-      case attempt2 of
-        Right content -> parseLoaded withExt content
-        Left _        -> pure (Left ("Could not open '" ++ path ++ "' or '" ++ withExt ++ "'."))
-    Left _ -> pure (Left ("Could not open '" ++ path ++ "'."))
+    Left err
+      | isDoesNotExistError err ->
+          if ".pl" `isSuffixOf` path
+            then pure (Left ("Could not open '" ++ path ++ "'."))
+            else do
+              let withExt = path ++ ".pl"
+              attempt2 <- tryRead withExt
+              case attempt2 of
+                Right content -> parseLoaded withExt content
+                Left err2
+                  | isDoesNotExistError err2 ->
+                      pure (Left ("Could not open '" ++ path ++ "' or '" ++ withExt ++ "'."))
+                  | otherwise ->
+                      pure (Left ("Could not read '" ++ withExt ++ "': " ++ displayException err2))
+      | otherwise ->
+          pure (Left ("Could not read '" ++ path ++ "': " ++ displayException err))
   where
     tryRead :: FilePath -> IO (Either IOException String)
-    tryRead p = try (readFile p)
+    tryRead p = try (readFile' p)
 
     parseLoaded :: FilePath -> String -> IO (Either String (FilePath, Program))
     parseLoaded realPath content =
