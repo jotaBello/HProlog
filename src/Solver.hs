@@ -1,13 +1,16 @@
 module Solver
   ( renameTerm
   , renameClause
+  , nextFreeStep
   , resolveWithClause
   , resolveStep
   , restrictSubst
   , extractAnswer
   ) where
 
+import Data.Char (isDigit)
 import Data.Maybe (mapMaybe)
+import Text.Read (readMaybe)
 import Syntax (Term(..), Clause(..), Var, Program, Goal, Subst, varsInGoal)
 import Unify (applySubstGoal, unify)
 
@@ -25,17 +28,34 @@ renameClause :: Int -> Clause -> Clause
 renameClause step (Clause h body) =
   Clause (renameTerm step h) (map (renameTerm step) body)
 
+-- Returns the smallest step index (>= 1) strictly greater than any numeric
+-- '_n' suffix appearing in the given variable names, preventing capture.
+nextFreeStep :: [Var] -> Int
+nextFreeStep vars = 1 + maximum (0 : mapMaybe trailingStep vars)
+  where
+    trailingStep :: Var -> Maybe Int
+    trailingStep v =
+      case break (== '_') (reverse v) of
+        (revDigits@(_ : _), '_' : _)
+          | all isDigit revDigits ->
+              case readMaybe (reverse revDigits) :: Maybe Integer of
+                Just n | n >= 0 && n < toInteger (maxBound :: Int) ->
+                  Just (fromInteger n)
+                _ -> Nothing
+        _ -> Nothing
+
 -- ============================================================================
 -- 2. SLD Resolution Step (Leftmost Selection Rule)
 -- ============================================================================
 
 -- Attempts one SLD resolution step between the leftmost atom of a goal
--- and a single clause from the program (renamed using 'step').
+-- and a single clause from the program (renamed using a collision-free step).
 -- Returns Just (newResolvent, mgu) on success, or Nothing on failure.
 resolveWithClause :: Int -> Goal -> Clause -> Maybe (Goal, Subst)
 resolveWithClause _ [] _ = Nothing
-resolveWithClause step (selected : restGoal) clause =
-  let Clause headTerm bodyTerms = renameClause step clause
+resolveWithClause step goal@(selected : restGoal) clause =
+  let effectiveStep = max step (nextFreeStep (varsInGoal goal))
+      Clause headTerm bodyTerms = renameClause effectiveStep clause
   in case unify selected headTerm of
        Nothing  -> Nothing
        Just mgu ->

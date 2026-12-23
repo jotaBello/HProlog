@@ -9,9 +9,9 @@ module Search
   , solveBFS
   ) where
 
-import Syntax (Program, Goal, Subst)
+import Syntax (Program, Goal, Subst, varsInGoal)
 import Unify (emptySubst, composeSubst)
-import Solver (resolveStep, extractAnswer)
+import Solver (resolveStep, extractAnswer, nextFreeStep)
 
 -- ============================================================================
 -- 1. Lazy SLD Derivation Tree
@@ -28,7 +28,8 @@ data SLDTree
 
 -- Builds the SLD derivation tree for a program and goal.
 buildTree :: Program -> Goal -> SLDTree
-buildTree prog initialGoal = go 1 initialGoal emptySubst
+buildTree prog initialGoal =
+  go (nextFreeStep (varsInGoal initialGoal)) initialGoal emptySubst
   where
     go :: Int -> Goal -> Subst -> SLDTree
     go _ [] accSubst =
