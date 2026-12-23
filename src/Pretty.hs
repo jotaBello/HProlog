@@ -7,6 +7,7 @@ module Pretty
   , prettyAnswers
   ) where
 
+import Data.Char (isAlphaNum, isDigit, isLower)
 import Data.List (intercalate)
 import Syntax (Term(..), Clause(..), Program, Goal, Subst)
 
@@ -19,9 +20,27 @@ prettyTerm :: Term -> String
 prettyTerm (Var v)              = v
 prettyTerm (Struct "[]" [])     = "[]"
 prettyTerm t@(Struct "." [_,_]) = prettyList t
-prettyTerm (Struct name [])     = name
+prettyTerm (Struct name [])
+  | isNumberAtom name           = name
+  | otherwise                   = prettyAtom name
 prettyTerm (Struct name args)   =
-  name ++ "(" ++ intercalate ", " (map prettyTerm args) ++ ")"
+  prettyAtom name ++ "(" ++ intercalate ", " (map prettyTerm args) ++ ")"
+
+-- Formats a Prolog atom, single-quoting it (with '' escapes) if needed to round-trip.
+prettyAtom :: String -> String
+prettyAtom name
+  | isPlainAtom name = name
+  | otherwise        = "'" ++ concatMap escapeQuote name ++ "'"
+  where
+    escapeQuote '\'' = "''"
+    escapeQuote c    = [c]
+
+isPlainAtom :: String -> Bool
+isPlainAtom (c : cs) = isLower c && all (\ch -> isAlphaNum ch || ch == '_') cs
+isPlainAtom []       = False
+
+isNumberAtom :: String -> Bool
+isNumberAtom s = not (null s) && all isDigit s
 
 -- Formats a Prolog list built with the "./2" functor.
 prettyList :: Term -> String
