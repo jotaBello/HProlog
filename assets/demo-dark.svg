@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1002 179" width="1002" height="179">
   <g font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, DejaVu Sans Mono, monospace" font-size="31" fill="#d8dee9">
-    <text x="35.4 54.8" y="56">?-</text>
+    <text x="35.4 54.8" y="56" fill="#81a1c1" font-weight="600">?-</text>
     <text x="93.6" y="56" opacity="0">m<animate attributeName="opacity" values="0;1" keyTimes="0;0.04427" calcMode="discrete" dur="12.65s" repeatCount="indefinite"/></text>
     <text x="113.0" y="56" opacity="0">a<animate attributeName="opacity" values="0;1" keyTimes="0;0.05217" calcMode="discrete" dur="12.65s" repeatCount="indefinite"/></text>
     <text x="132.4" y="56" opacity="0">d<animate attributeName="opacity" values="0;1" keyTimes="0;0.06008" calcMode="discrete" dur="12.65s" repeatCount="indefinite"/></text>
@@ -42,8 +42,8 @@
     <text x="830.8" y="56" opacity="0">Y<animate attributeName="opacity" values="0;1" keyTimes="0;0.34466" calcMode="discrete" dur="12.65s" repeatCount="indefinite"/></text>
     <text x="850.2" y="56" opacity="0">)<animate attributeName="opacity" values="0;1" keyTimes="0;0.35257" calcMode="discrete" dur="12.65s" repeatCount="indefinite"/></text>
     <text x="869.6" y="56" opacity="0">.<animate attributeName="opacity" values="0;1" keyTimes="0;0.36047" calcMode="discrete" dur="12.65s" repeatCount="indefinite"/></text>
-    <text x="54.8 74.2 93.6 113.0 132.4 151.8 171.2 190.6 210.0 229.4 248.8 268.2 287.6 307.0 326.4 345.8 365.2 384.6 404.0 423.4 442.8 462.2 481.6 501.0 520.4 539.8 559.2 578.6 598.0 617.4 636.8 656.2" y="100" xml:space="preserve" opacity="0">X = jotaBello, Y = pure_haskell.<animate attributeName="opacity" values="0;1" keyTimes="0;0.45059" calcMode="discrete" dur="12.65s" repeatCount="indefinite"/></text>
-    <text x="35.4 54.8" y="144" opacity="0">?-<animate attributeName="opacity" values="0;1" keyTimes="0;0.76285" calcMode="discrete" dur="12.65s" repeatCount="indefinite"/></text>
+    <text y="100" xml:space="preserve" opacity="0"><tspan x="54.8" fill="#88c0d0">X</tspan><tspan x="74.2 93.6 113.0 132.4 151.8 171.2 190.6 210.0 229.4 248.8 268.2 287.6 307.0 326.4" fill="#d8dee9"> = jotaBello, </tspan><tspan x="345.8" fill="#88c0d0">Y</tspan><tspan x="365.2 384.6 404.0 423.4 442.8 462.2 481.6 501.0 520.4 539.8 559.2 578.6 598.0 617.4 636.8 656.2" fill="#d8dee9"> = pure_haskell.</tspan><animate attributeName="opacity" values="0;1" keyTimes="0;0.45059" calcMode="discrete" dur="12.65s" repeatCount="indefinite"/></text>
+    <text x="35.4 54.8" y="144" fill="#81a1c1" font-weight="600" opacity="0">?-<animate attributeName="opacity" values="0;1" keyTimes="0;0.76285" calcMode="discrete" dur="12.65s" repeatCount="indefinite"/></text>
     <rect x="93.6" y="23" width="19.4" height="44" fill="#d8dee9">
       <animate attributeName="x" values="93.6;113.0;132.4;151.8;171.2;190.6;210.0;229.4;248.8;268.2;287.6;307.0;326.4;345.8;365.2;384.6;404.0;423.4;442.8;462.2;481.6;501.0;520.4;539.8;559.2;578.6;598.0;617.4;636.8;656.2;675.6;695.0;714.4;733.8;753.2;772.6;792.0;811.4;830.8;850.2;869.6;889.0;675.6;93.6" keyTimes="0;0.04427;0.05217;0.06008;0.06798;0.07589;0.08379;0.09170;0.09960;0.10751;0.11542;0.12332;0.13123;0.13913;0.14704;0.15494;0.16285;0.17075;0.17866;0.18656;0.19447;0.20237;0.21028;0.21818;0.22609;0.23399;0.24190;0.24980;0.25771;0.26561;0.27352;0.28142;0.28933;0.29723;0.30514;0.31304;0.32095;0.32885;0.33676;0.34466;0.35257;0.36047;0.45059;0.76285" calcMode="discrete" dur="12.65s" repeatCount="indefinite"/>
       <animate attributeName="y" values="23;67;111" keyTimes="0;0.45059;0.76285" calcMode="discrete" dur="12.65s" repeatCount="indefinite"/>
