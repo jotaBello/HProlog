@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 502" width="860" height="502" role="img" aria-label="HProlog example REPL session">
+  <g font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, DejaVu Sans Mono, monospace" font-size="13.5" xml:space="preserve">
+    <text x="12" y="22"><tspan fill="#0e7490" font-weight="600">HProlog 0.8.0</tspan><tspan fill="#57606a"> — Pure Haskell Prolog Interpreter.</tspan></text>
+    <text x="12" y="44"><tspan fill="#57606a">Type ':help' for commands or enter a query directly.</tspan></text>
+    <text x="12" y="66"><tspan fill="#0969da" font-weight="600"> ?- </tspan><tspan fill="#8250df">:load</tspan><tspan fill="#1f2328"> examples/peano.pl</tspan></text>
+    <text x="12" y="88"><tspan fill="#1a7f37">Loaded 'examples/peano.pl' (4 clauses).</tspan></text>
+    <text x="12" y="110"><tspan fill="#0969da" font-weight="600"> ?- </tspan><tspan fill="#1f2328">add(s(z), s(s(z)), R).</tspan></text>
+    <text x="12" y="132"><tspan fill="#1f2328">  </tspan><tspan fill="#0e7490">R</tspan><tspan fill="#1f2328"> = s(s(s(z))).</tspan><tspan fill="#57606a">;</tspan></text>
+    <text x="12" y="154"><tspan fill="#cf222e">false.</tspan></text>
+    <text x="12" y="176"><tspan fill="#0969da" font-weight="600"> ?- </tspan><tspan fill="#8250df">:bfs</tspan></text>
+    <text x="12" y="198"><tspan fill="#1a7f37">Strategy switched to BFS (breadth-first search).</tspan></text>
+    <text x="12" y="220"><tspan fill="#0969da" font-weight="600"> ?- </tspan><tspan fill="#8250df">:strategy</tspan><tspan fill="#1f2328"> show</tspan></text>
+    <text x="12" y="242"><tspan fill="#1a7f37">Search strategy will be shown in prompt (BFS).</tspan></text>
+    <text x="12" y="264"><tspan fill="#0969da" font-weight="600">[BFS] ?- </tspan><tspan fill="#1f2328">peano(N).</tspan></text>
+    <text x="12" y="286"><tspan fill="#1f2328">  </tspan><tspan fill="#0e7490">N</tspan><tspan fill="#1f2328"> = z.</tspan><tspan fill="#57606a">;</tspan></text>
+    <text x="12" y="308"><tspan fill="#1f2328">  </tspan><tspan fill="#0e7490">N</tspan><tspan fill="#1f2328"> = s(z).</tspan><tspan fill="#57606a">;</tspan></text>
+    <text x="12" y="330"><tspan fill="#1f2328">  </tspan><tspan fill="#0e7490">N</tspan><tspan fill="#1f2328"> = s(s(z)).</tspan></text>
+    <text x="12" y="352"><tspan fill="#0969da" font-weight="600">[BFS] ?- </tspan><tspan fill="#8250df">:unify</tspan><tspan fill="#1f2328"> f(X) = f(a), Y = g(X)</tspan></text>
+    <text x="12" y="374"><tspan fill="#1f2328">  </tspan><tspan fill="#0e7490" font-weight="600">MGU:</tspan><tspan fill="#1f2328"> X = a, Y = g(a).</tspan></text>
+    <text x="12" y="396"><tspan fill="#0969da" font-weight="600">[BFS] ?- </tspan><tspan fill="#8250df">:unify</tspan><tspan fill="#1f2328"> X = f(X)</tspan></text>
+    <text x="12" y="418"><tspan fill="#1f2328">  </tspan><tspan fill="#cf222e">false.</tspan><tspan fill="#57606a"> (failed to unify / occurs check)</tspan></text>
+    <text x="12" y="440"><tspan fill="#0969da" font-weight="600">[BFS] ?- </tspan><tspan fill="#8250df">:ast</tspan><tspan fill="#1f2328"> [1, 2, X]</tspan></text>
+    <text x="12" y="462"><tspan fill="#1f2328">  </tspan><tspan fill="#0e7490">Prolog : </tspan><tspan fill="#1f2328">[1, 2, X]</tspan></text>
+    <text x="12" y="484"><tspan fill="#1f2328">  </tspan><tspan fill="#0e7490">Haskell: </tspan><tspan fill="#1f2328">Struct "." [Struct "1" [],Struct "." [Struct "2" [],Struct "." [Var "X",Struct "[]" []]]]</tspan></text>
+  </g>
+</svg>

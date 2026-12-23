@@ -15,7 +15,7 @@ It implements pure SLD resolution over definite (Horn) clauses, equation-based u
 - **Pure SLD Resolution**: Leftmost literal selection rule with step-indexed variable renaming.
 - **Unification with Occurs Check**: Computes Most General Unifiers (`unify` / `unifyAll`) and rejects cyclic terms such as `X = f(X)`.
 - **Lazy SLD Trees (DFS & BFS)**: Uses Haskell's lazy evaluation to construct potentially infinite SLD trees on demand, letting you switch between `DFS` (chronological backtracking) and `BFS` (complete search).
-- **Prolog Syntax & List Sugar**: Supports facts, rules (`:-`), single-quoted atoms (`'...'` with `''` escapes), numbers (as 0-arity atoms), anonymous variables (`_`), `%` line comments, and list notation (`[]`, `[a, b]`, `[H | T]`).
+- **Prolog Syntax & List Sugar**: Supports facts, rules (`:-`), single-quoted atoms, numbers (as 0-arity atoms), anonymous variables (`_`), `%` line comments, and list notation (`[]`, `[a, b]`, `[H | T]`).
 - **Interactive REPL**: Built with `haskeline`, featuring interactive answer stepping (`;` for more answers), live `:assert`, file loading/reloading, `:ast` inspection, and standalone `:unify` equation solving.
 - **Pure Scope**: By design, there are no cuts (`!`), arithmetic evaluation (`is`), or side-effect built-ins—only pure logic programming.
 
@@ -25,6 +25,11 @@ It implements pure SLD resolution over definite (Horn) clauses, equation-based u
 HProlog/
 ├── app/
 │   └── Main.hs          # Interactive REPL and CLI entry point
+├── assets/              # README demo & static session SVGs (dark/light)
+├── examples/
+│   ├── README.pl        # Sample facts used in the README demo
+│   ├── familia.pl       # Family relationships example
+│   └── peano.pl         # Peano arithmetic example
 ├── src/
 │   ├── Syntax.hs        # Core AST (Term, Clause, Program, Goal, Subst)
 │   ├── Unify.hs         # Substitutions, occurs check, and MGU solver
@@ -32,7 +37,6 @@ HProlog/
 │   ├── Search.hs        # Lazy SLDTree construction and DFS / BFS traversals
 │   ├── Pretty.hs        # Prolog syntax pretty-printer
 │   └── Parser.hs        # Tokenizer, recursive-descent parser
-│   
 └── hprolog.cabal        # Cabal package definition
 ```
 
@@ -61,6 +65,15 @@ cabal run hprolog -- path/to/file.pl
 
 ### Example Session
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/session-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/session-light.svg">
+  <img alt="HProlog example REPL session" src="assets/session-light.svg" width="760">
+</picture>
+
+<details>
+<summary>Copy-pasteable session text</summary>
+
 ```text
 HProlog 0.8.0 — Pure Haskell Prolog Interpreter.
 Type ':help' for commands or enter a query directly.
@@ -86,6 +99,8 @@ Search strategy will be shown in prompt (BFS).
   Haskell: Struct "." [Struct "1" [],Struct "." [Struct "2" [],Struct "." [Var "X",Struct "[]" []]]]
 ```
 
+</details>
+
 Press `;` after an answer to request the next solution, or press `Enter` to stop.
 
 ### Prolog-Style Commands
@@ -93,9 +108,9 @@ Press `;` after an answer to request the next solution, or press `Enter` to stop
 | Command | Description |
 | --- | --- |
 | `<query>.` | Run a query (the trailing `.` is optional at the REPL prompt) |
-| `[file].` / `[f1, f2].` | Load `.pl` file(s) into the knowledge base |
-| `consult(file).` | Load `file.pl` into the knowledge base |
-| `make.` | Reload all currently loaded `.pl` files from disk |
+| `[file].` / `[f1, f2].` | Load `.pl` file(s) into the KB (unquoted paths with `/` or `.` allowed; replaces if already loaded) |
+| `consult(file).` | Load `file.pl` into the KB (unquoted paths with `/` or `.` allowed; replaces if already loaded) |
+| `make.` | Reload all currently loaded `.pl` files from disk (preserving `:assert` clauses) |
 | `listing.` | Print all clauses in the knowledge base |
 | `halt.` | Exit the REPL |
 
@@ -103,8 +118,8 @@ Press `;` after an answer to request the next solution, or press `Enter` to stop
 
 | Command | Alias | Description |
 | --- | --- | --- |
-| `:load <file.pl>` | `:l` | Load a `.pl` file (`.pl` extension is optional) |
-| `:reload` | `:r` | Reload all loaded `.pl` files |
+| `:load <file.pl>` | `:l` | Load a `.pl` file (`.pl` extension optional; replaces clauses if already loaded) |
+| `:reload` | `:r` | Reload all loaded `.pl` files (preserving `:assert` clauses) |
 | `:assert <clause>.` | `:a` | Add a fact or rule live to the knowledge base |
 | `:listing` | `:ls` | Print all clauses in the knowledge base |
 | `:reset` | — | Clear the knowledge base and loaded file list |
