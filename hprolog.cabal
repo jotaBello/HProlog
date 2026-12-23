@@ -1,8 +1,22 @@
 cabal-version:      3.0
 name:               hprolog
-version:            0.8.0
+version:            0.9.0
 synopsis:           A minimalist Prolog interpreter written in pure Haskell
+description:
+    HProlog is a minimalist logic programming interpreter written in pure Haskell.
+    It implements pure SLD resolution over definite (Horn) clauses, unification
+    with occurs check, lazy SLD derivation trees with selectable DFS/BFS search
+    strategies, and an interactive REPL built with haskeline.
+license:            MIT
+license-file:       LICENSE
+maintainer:         jotaBello
+category:           Language
 build-type:         Simple
+extra-doc-files:    README.md
+
+source-repository head
+    type:     git
+    location: https://github.com/jotaBello/HProlog.git
 
 common shared
     build-depends:    base >= 4.17 && < 5

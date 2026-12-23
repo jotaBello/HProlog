@@ -37,7 +37,8 @@ HProlog/
 │   ├── Search.hs        # Lazy SLDTree construction and DFS / BFS traversals
 │   ├── Pretty.hs        # Prolog syntax pretty-printer
 │   └── Parser.hs        # Tokenizer, recursive-descent parser
-└── hprolog.cabal        # Cabal package definition
+├── hprolog.cabal        # Cabal package definition
+└── LICENSE              # MIT License
 ```
 
 ## Getting Started
@@ -75,7 +76,7 @@ cabal run hprolog -- path/to/file.pl
 <summary>Copy-pasteable session text</summary>
 
 ```text
-HProlog 0.8.0 — Pure Haskell Prolog Interpreter.
+HProlog 0.9.0 — Pure Haskell Prolog Interpreter.
 Type ':help' for commands or enter a query directly.
  ?- :load examples/peano.pl
 Loaded 'examples/peano.pl' (4 clauses).
@@ -134,4 +135,4 @@ Press `;` after an answer to request the next solution, or press `Enter` to stop
 
 ## License
 
-This project is license free
+This project is licensed under the [MIT License](LICENSE).
