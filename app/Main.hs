@@ -6,15 +6,18 @@ import Data.Char (isSpace)
 import Data.List (isPrefixOf, isSuffixOf)
 import System.Directory (canonicalizePath)
 import System.Environment (getArgs)
-import System.IO (hFlush, isEOF, readFile', stdout)
+import System.IO (hFlush, readFile', stdout)
 import System.IO.Error (isDoesNotExistError)
 
 import Control.Monad.IO.Class (liftIO)
 import System.Console.Haskeline
   ( InputT
   , defaultSettings
+  , getHistory
   , getInputLine
+  , haveTerminalUI
   , outputStrLn
+  , putHistory
   , runInputT
   )
 
@@ -103,15 +106,21 @@ replLoop st = do
 handleInput :: ReplState -> String -> InputT IO ()
 handleInput st "" = replLoop st
 handleInput st (':' : rest) = handleMetaCommand st (splitCmd rest)
-handleInput st line =
-  case stripTrailingDot line of
-    "halt"    -> pure ()
-    "listing" -> liftIO (printListing st) >> replLoop st
-    "make"    -> liftIO (reloadAll st) >>= replLoop
-    _         ->
-      case parseGoalStr line of
-        Left err   -> outputStrLn (formatParseError err) >> replLoop st
-        Right goal -> handleGoal st goal
+handleInput st rawLine =
+  let line = trim (stripLineComment rawLine)
+  in if null line
+       then replLoop st
+       else case stripTrailingDot line of
+         "halt"    -> pure ()
+         "listing" -> liftIO (printListing st) >> replLoop st
+         "make"    -> liftIO (reloadAll st) >>= replLoop
+         _         ->
+           case parseGoalStr line of
+             Right goal -> handleGoal st goal
+             Left err   ->
+               case parseConsultPaths line of
+                 Just files -> liftIO (loadFilesAppend st files) >>= replLoop
+                 Nothing    -> outputStrLn (formatParseError err) >> replLoop st
 
 handleMetaCommand :: ReplState -> (String, String) -> InputT IO ()
 handleMetaCommand st (cmd, arg) =
@@ -168,36 +177,38 @@ handleGoal st [Struct "consult" [Struct file []]] =
 handleGoal st [listTerm@(Struct "." [_, _])] =
   case extractAtomList listTerm of
     Just files | not (null files) -> liftIO (loadFilesAppend st files) >>= replLoop
-    _ -> liftIO (runQuery st [listTerm]) >> replLoop st
+    _ -> runQuery st [listTerm]
 handleGoal st goal =
-  liftIO (runQuery st goal) >> replLoop st
+  runQuery st goal
 
 -- ============================================================================
 -- 4. Execution & Inspection Actions
 -- ============================================================================
 
-runQuery :: ReplState -> Goal -> IO ()
-runQuery st goal =
-  let answers = solveWith (stStrategy st) (currentProgram st) goal
-  in stepAnswers answers
+runQuery :: ReplState -> Goal -> InputT IO ()
+runQuery st goal = do
+  keepGoing <- stepAnswers (solveWith (stStrategy st) (currentProgram st) goal)
+  if keepGoing then replLoop st else pure ()
 
--- Lazily prints one answer at a time; never forces 'rest' until ';' is entered.
-stepAnswers :: [Subst] -> IO ()
-stepAnswers [] = putStrLn "false."
+-- Lazily prints one answer at a time through Haskeline; never forces 'rest' until ';'.
+-- Returns False if EOF was reached while waiting for user input.
+stepAnswers :: [Subst] -> InputT IO Bool
+stepAnswers [] = outputStrLn "false." >> pure True
 stepAnswers answers = go answers
   where
-    go [] = putStrLn "false."
+    go [] = outputStrLn "false." >> pure True
     go (s : rest) = do
-      putStr ("  " ++ prettySubst s)
-      hFlush stdout
-      eof <- isEOF
-      if eof
-        then pure()
-        else do
-          cmd <- trim <$> getLine
-          if cmd == ";"
+      hist <- getHistory
+      isTTY <- haveTerminalUI
+      mCmd <- getInputLine ("  " ++ prettySubst s)
+      putHistory hist
+      case mCmd of
+        Nothing -> outputStrLn "" >> pure False
+        Just cmd -> do
+          if not isTTY then outputStrLn "" else pure ()
+          if trim cmd == ";"
             then go rest
-            else pure ()
+            else pure True
 
 assertClause :: ReplState -> String -> IO ReplState
 assertClause st "" = do
@@ -354,6 +365,42 @@ extractAtomList _                                 = Nothing
 
 trim :: String -> String
 trim = dropWhile isSpace . reverse . dropWhile isSpace . reverse
+
+stripLineComment :: String -> String
+stripLineComment [] = []
+stripLineComment ('\'' : cs) = '\'' : copyQuoted cs
+  where
+    copyQuoted ('\'' : '\'' : rest) = '\'' : '\'' : copyQuoted rest
+    copyQuoted ('\'' : rest)        = '\'' : stripLineComment rest
+    copyQuoted (c : rest)            = c : copyQuoted rest
+    copyQuoted []                    = []
+stripLineComment ('%' : _) = []
+stripLineComment (c : cs)  = c : stripLineComment cs
+
+-- Allows unquoted file paths containing '/' or '.' in REPL [file]. and consult(file).
+-- Only invoked when parseGoalStr fails, keeping the Prolog parser itself strict.
+parseConsultPaths :: String -> Maybe [FilePath]
+parseConsultPaths raw =
+  let s = stripTrailingDot raw
+  in if "consult(" `isPrefixOf` s && ")" `isSuffixOf` s
+       then let inner = trim (drop 8 (init s))
+            in if isUnquotedPath inner then Just [inner] else Nothing
+       else if "[" `isPrefixOf` s && "]" `isSuffixOf` s
+         then let inner = trim (drop 1 (init s))
+                  parts = map trim (splitOnComma inner)
+              in if not (null inner) && all isUnquotedPath parts
+                   then Just parts
+                   else Nothing
+         else Nothing
+  where
+    isUnquotedPath p =
+      not (null p) && all (\c -> not (isSpace c) && c `notElem` "':(),[]|=%") p
+
+    splitOnComma :: String -> [String]
+    splitOnComma str =
+      case break (== ',') str of
+        (chunk, [])       -> [chunk]
+        (chunk, _ : rest) -> chunk : splitOnComma rest
 
 stripTrailingDot :: String -> String
 stripTrailingDot s =
