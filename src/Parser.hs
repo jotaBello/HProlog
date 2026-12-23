@@ -29,6 +29,7 @@ import Syntax
 
 data Token
   = TAtom String
+  | TFunctor String   -- Atom immediately followed by '(' (no whitespace)
   | TNum String
   | TVar String
   | TLParen
@@ -58,19 +59,24 @@ tokenize ('.' : cs)       = (TDot :)      <$> tokenize cs
 tokenize ('=' : cs)       = (TEq :)       <$> tokenize cs
 tokenize ('\'' : cs) = do
   (quoted, rest) <- readQuoted cs
-  (TAtom quoted :) <$> tokenize rest
+  emitAtom quoted rest
 tokenize input@(c : _)
   | isDigit c =
       let (num, rest) = span isDigit input
       in (TNum num :) <$> tokenize rest
   | isLower c =
       let (ident, rest) = span isIdentChar input
-      in (TAtom ident :) <$> tokenize rest
+      in emitAtom ident rest
   | isUpper c || c == '_' =
       let (ident, rest) = span isIdentChar input
       in (TVar ident :) <$> tokenize rest
   | otherwise =
       Left ("Lexical error: unexpected character '" ++ [c] ++ "'.")
+
+-- Emits TFunctor when '(' immediately follows an atom (ISO Prolog forbids space before '(').
+emitAtom :: String -> String -> Either String [Token]
+emitAtom name ('(' : rest) = (TFunctor name :) <$> tokenize rest
+emitAtom name rest         = (TAtom name :)    <$> tokenize rest
 
 -- Reads a single-quoted atom body, supporting doubled quotes ('') as escapes.
 readQuoted :: String -> Either String (String, String)
@@ -87,7 +93,8 @@ isIdentChar :: Char -> Bool
 isIdentChar c = isAlphaNum c || c == '_'
 
 showToken :: Token -> String
-showToken (TAtom s) = "'" ++ s ++ "'"
+showToken (TAtom s)    = "'" ++ s ++ "'"
+showToken (TFunctor s) = "'" ++ s ++ "('"
 showToken (TNum n)  = n
 showToken (TVar v)  = v
 showToken TLParen   = "'('"
@@ -107,7 +114,7 @@ showToken TEq       = "'='"
 parseTerm :: [Token] -> Either String (Term, [Token])
 parseTerm (TVar v : rest) = Right (Var v, rest)
 parseTerm (TNum n : rest) = Right (atom n, rest)
-parseTerm (TAtom name : TLParen : rest) = do
+parseTerm (TFunctor name : rest) = do
   (args, rest1) <- parseTermList rest
   case rest1 of
     TRParen : rest2 -> Right (Struct name args, rest2)
@@ -150,6 +157,17 @@ parseTermList toks = do
       Right (t : ts, rest'')
     _ -> Right ([t], rest)
 
+parseGoalList :: [Token] -> Either String ([Term], [Token])
+parseGoalList (TNum n : _) =
+  Left ("Goal cannot be a number: " ++ n ++ ".")
+parseGoalList toks = do
+  (t, rest) <- parseTerm toks
+  case rest of
+    TComma : rest' -> do
+      (ts, rest'') <- parseGoalList rest'
+      Right (t : ts, rest'')
+    _ -> Right ([t], rest)
+
 parseClause :: [Token] -> Either String (Clause, [Token])
 parseClause = parseClauseWith True
 
@@ -167,12 +185,14 @@ parseClauseWith requireDot toks = do
         [] | not requireDot ->
           Right (freshenClause (Clause headTerm []), [])
         TNeck : rest2 -> do
-          (body, rest3) <- parseTermList rest2
+          (body, rest3) <- parseGoalList rest2
           case rest3 of
             TDot : rest4 -> Right (freshenClause (Clause headTerm body), rest4)
             [] | not requireDot ->
               Right (freshenClause (Clause headTerm body), [])
+            TLParen : _ -> Left "No space allowed between a functor and '('."
             _ -> Left "Expected '.' at the end of the rule."
+        TLParen : _ -> Left "No space allowed between a functor and '('."
         _ -> Left "Expected '.' or ':-' after clause head."
 
 -- ============================================================================
@@ -256,11 +276,12 @@ parseClauseStr input = do
 parseGoalStr :: String -> Either String Goal
 parseGoalStr input = do
   toks <- tokenize input
-  (terms, rest) <- parseTermList toks
+  (terms, rest) <- parseGoalList toks
   case rest of
-    []     -> Right (freshenGoal terms)
-    [TDot] -> Right (freshenGoal terms)
-    _      -> Left "Trailing text at the end of the query."
+    []          -> Right (freshenGoal terms)
+    [TDot]      -> Right (freshenGoal terms)
+    TLParen : _ -> Left "No space allowed between a functor and '('."
+    _           -> Left "Trailing text at the end of the query."
 
 parseTermStr :: String -> Either String Term
 parseTermStr input = do
