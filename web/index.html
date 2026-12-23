@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HProlog — Laboratorio de Resolución SLD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-mark">
+        <h1 class="brand-title">HProlog</h1>
+        <span class="brand-sub">Resolución SLD pura en Haskell y WebAssembly</span>
+      </div>
+      <div class="divider-v" aria-hidden="true"></div>
+      <div class="example-picker">
+        <label for="example-select">Programa</label>
+        <select id="example-select" class="select-field">
+          <option value="peano">peano.pl</option>
+          <option value="familia">familia.pl</option>
+          <option value="listas">listas.pl</option>
+          <option value="readme">README.pl</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="runtime-status" aria-live="polite">
+        <span id="status-dot" class="status-dot"></span>
+        <span id="status-text">Cargando WASM...</span>
+      </div>
+      <button type="button" id="help-btn" class="btn-ghost">Guía de sintaxis</button>
+      <a class="btn-ghost" href="https://github.com/jotaBello/HProlog" target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </header>
+
+  <main class="workbench">
+    <!-- Panel izquierdo: Base de conocimiento -->
+    <section class="pane pane-editor" aria-label="Base de conocimiento">
+      <div class="pane-head">
+        <div>
+          <h2 class="pane-title">Base de conocimiento</h2>
+        </div>
+        <div class="pane-actions">
+          <span id="editor-file-label" class="pane-meta">peano.pl</span>
+          <span id="clause-count-label" class="pane-meta">Editable</span>
+          <button type="button" id="reset-example-btn" class="btn-ghost">Restaurar</button>
+        </div>
+      </div>
+
+      <div class="editor-shell">
+        <div id="line-gutter" class="line-gutter" aria-hidden="true">1</div>
+        <textarea id="program-editor" spellcheck="false" aria-label="Editor de programa Prolog"></textarea>
+      </div>
+
+      <div class="editor-foot">
+        <span>Cláusulas definidas puras: hechos, reglas <code>:-</code>, listas <code>[H | T]</code>, comentarios <code>%</code></span>
+        <span><code>Ctrl+Enter</code> para ejecutar</span>
+      </div>
+    </section>
+
+    <!-- Panel derecho: Consola e Inspector -->
+    <section class="pane pane-lab" aria-label="Laboratorio de resolución">
+      <nav class="lab-tabs" aria-label="Modos de inspección">
+        <button type="button" class="tab-btn active" data-tab="query">Consulta y Árbol SLD</button>
+        <button type="button" class="tab-btn" data-tab="unify">Unificación (:unify)</button>
+        <button type="button" class="tab-btn" data-tab="ast">Inspector AST (:ast)</button>
+      </nav>
+
+      <!-- Pestaña 1: Query y Árbol SLD -->
+      <div id="pane-query" class="lab-pane active">
+        <div class="query-strip">
+          <div class="query-bar">
+            <div class="prompt-input-wrap">
+              <span class="prompt-prefix" aria-hidden="true">?-</span>
+              <input id="goal-input" class="mono-input" type="text" aria-label="Consulta Prolog" placeholder="add(s(z), s(s(z)), R)." />
+            </div>
+
+            <div class="segmented" role="group" aria-label="Estrategia de búsqueda">
+              <button type="button" class="seg-btn active" data-strategy="dfs" title="Depth-First Search (backtracking cronológico)">DFS</button>
+              <button type="button" class="seg-btn" data-strategy="bfs" title="Breadth-First Search (búsqueda completa por niveles)">BFS</button>
+            </div>
+
+            <button type="button" id="run-query-btn" class="btn-primary" disabled>Ejecutar</button>
+          </div>
+
+          <div class="query-subrow">
+            <div id="suggested-queries" class="chips-row"></div>
+            <div class="params-row">
+              <label>Respuestas <input id="max-answers" class="num-input" type="number" min="1" max="100" value="10" /></label>
+              <label>Profundidad <input id="max-depth" class="num-input" type="number" min="1" max="12" value="6" /></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="answers-strip">
+          <div class="answers-head">
+            <div id="answers-stats" class="answers-stats">Esperando runtime WebAssembly...</div>
+            <div class="answers-controls">
+              <button type="button" id="next-answer-btn" class="btn-ghost" style="display:none;">Siguiente (;)</button>
+              <button type="button" id="show-all-btn" class="btn-ghost" style="display:none;">Ver todas</button>
+            </div>
+          </div>
+          <div id="answers-list" class="answers-list"></div>
+        </div>
+
+        <div class="tree-workspace">
+          <div class="tree-toolbar">
+            <div class="tree-legend">
+              <span class="legend-item"><span class="swatch goal"></span> Meta</span>
+              <span class="legend-item"><span class="swatch success"></span> Éxito</span>
+              <span class="legend-item"><span class="swatch fail"></span> Fallo</span>
+              <span class="legend-item"><span class="swatch trunc"></span> Límite</span>
+            </div>
+            <div class="tree-controls">
+              <label class="toggle-inline">
+                <input id="show-order-toggle" type="checkbox" checked />
+                Orden de visita
+              </label>
+              <button type="button" id="zoom-in-btn" class="btn-ghost" title="Acercar">+</button>
+              <button type="button" id="zoom-out-btn" class="btn-ghost" title="Alejar">-</button>
+              <button type="button" id="zoom-fit-btn" class="btn-ghost">Ajustar</button>
+            </div>
+          </div>
+
+          <div id="svg-stage" class="svg-stage">
+            <svg id="sld-svg" role="img" aria-label="Árbol de derivación SLD"></svg>
+          </div>
+
+          <div class="node-inspector">
+            <span id="node-inspector-text">Haz clic en un nodo del árbol para ver su detalle completo.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pestaña 2: Unificación -->
+      <div id="pane-unify" class="lab-pane">
+        <div class="sublab-body">
+          <p class="sublab-intro">
+            Resuelve sistemas de ecuaciones entre términos usando el algoritmo de unificación de HProlog con <strong>occurs check</strong> (rechaza términos cíclicos como <code>X = f(X)</code>).
+          </p>
+          <div class="query-bar">
+            <div class="prompt-input-wrap">
+              <span class="prompt-prefix" aria-hidden="true">:unify</span>
+              <input id="unify-input" class="mono-input" type="text" value="f(X) = f(a), Y = g(X)" aria-label="Ecuaciones de unificación" />
+            </div>
+            <button type="button" id="run-unify-btn" class="btn-primary" disabled>Unificar</button>
+          </div>
+          <div class="chips-row">
+            <button type="button" class="chip unify-preset" data-eq="f(X) = f(a), Y = g(X)">f(X) = f(a), Y = g(X)</button>
+            <button type="button" class="chip unify-preset" data-eq="X = f(X)">X = f(X) (Occurs Check)</button>
+            <button type="button" class="chip unify-preset" data-eq="[H | T] = [1, 2, 3]">[H | T] = [1, 2, 3]</button>
+            <button type="button" class="chip unify-preset" data-eq="p(X, g(Y)) = p(h(a), g(X))">p(X, g(Y)) = p(h(a), g(X))</button>
+          </div>
+          <div id="unify-result"></div>
+        </div>
+      </div>
+
+      <!-- Pestaña 3: Inspector AST -->
+      <div id="pane-ast" class="lab-pane">
+        <div class="sublab-body">
+          <p class="sublab-intro">
+            Inspecciona cómo el parser desazucara listas y términos compuestos en el tipo algebraico <code>Term</code> de Haskell (<code>Var</code> y <code>Struct</code>).
+          </p>
+          <div class="query-bar">
+            <div class="prompt-input-wrap">
+              <span class="prompt-prefix" aria-hidden="true">:ast</span>
+              <input id="ast-input" class="mono-input" type="text" value="[1, 2, X]" aria-label="Término Prolog" />
+            </div>
+            <button type="button" id="run-ast-btn" class="btn-primary" disabled>Inspeccionar</button>
+          </div>
+          <div class="chips-row">
+            <button type="button" class="chip ast-preset" data-term="[1, 2, X]">[1, 2, X]</button>
+            <button type="button" class="chip ast-preset" data-term="[H | T]">[H | T]</button>
+            <button type="button" class="chip ast-preset" data-term="add(s(z), Y, s(Z))">add(s(z), Y, s(Z))</button>
+          </div>
+          <div id="ast-result"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="help-dialog" class="help-dialog">
+    <div class="dialog-head">
+      <h2>Guía rápida de HProlog</h2>
+      <button type="button" id="close-help-btn" class="btn-ghost">Cerrar</button>
+    </div>
+    <div class="dialog-body">
+      <p><strong>Alcance puro:</strong> HProlog implementa resolución SLD sobre cláusulas definidas (de Horn), sin cortes (<code>!</code>), evaluación aritmética (<code>is</code>) ni efectos secundarios.</p>
+      <p><strong>Sintaxis soportada:</strong></p>
+      <ul>
+        <li>Hechos: <code>progenitor(maria, ana).</code></li>
+        <li>Reglas: <code>abueloDe(X, Y) :- hombre(X), progenitor(X, Z), progenitor(Z, Y).</code></li>
+        <li>Variables en mayúscula o <code>_</code>; átomos en minúscula, números o entre comillas simples <code>'Hola'</code>.</li>
+        <li>Listas: <code>[]</code>, <code>[a, b]</code> y <code>[H | T]</code> (internamente <code>Struct "." [H, T]</code>).</li>
+      </ul>
+      <p><strong>DFS vs BFS:</strong> usa <code>DFS</code> para backtracking cronológico tradicional o <code>BFS</code> para búsqueda completa por niveles en árboles infinitos como <code>peano(N)</code>.</p>
+    </div>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
