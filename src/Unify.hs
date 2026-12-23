@@ -1,3 +1,11 @@
+{-|
+Module      : Unify
+Description : Substitutions, occurs check, and equation-based MGU unification
+License     : MIT
+
+Implements substitution application and composition alongside first-order
+unification with an occurs check that rejects cyclic bindings such as @X = f(X)@.
+-}
 module Unify
   ( emptySubst
   , applySubst
@@ -14,10 +22,11 @@ import Syntax (Term(..), Var, Goal, Subst)
 -- 1. Substitutions
 -- ============================================================================
 
+-- | The identity (empty) substitution.
 emptySubst :: Subst
 emptySubst = []
 
--- Applies a substitution to a single term.
+-- | Apply a substitution to a single term.
 applySubst :: Subst -> Term -> Term
 applySubst subst (Var v) =
   case lookup v subst of
@@ -26,11 +35,11 @@ applySubst subst (Var v) =
 applySubst subst (Struct name args) =
   Struct name (map (applySubst subst) args)
 
--- Applies a substitution to every term in a goal.
+-- | Apply a substitution to every term in a goal.
 applySubstGoal :: Subst -> Goal -> Goal
 applySubstGoal subst = map (applySubst subst)
 
--- Composes two substitutions (s2 . s1): applies s1 first, then s2.
+-- | Compose two substitutions (@s2 . s1@): applies @s1@ first, then @s2@.
 composeSubst :: Subst -> Subst -> Subst
 composeSubst s2 s1 = updatedS1 ++ newFromS2
   where
@@ -41,15 +50,17 @@ composeSubst s2 s1 = updatedS1 ++ newFromS2
 -- 2. Occurs Check & Unification (MGU)
 -- ============================================================================
 
+-- | Return 'True' if the given variable occurs anywhere inside a term.
 occursIn :: Var -> Term -> Bool
 occursIn v (Var x)         = v == x
 occursIn v (Struct _ args) = any (occursIn v) args
 
--- Unifies two terms and returns their Most General Unifier (MGU), if one exists.
+-- | Unify two terms and return their Most General Unifier (MGU), if one exists.
 unify :: Term -> Term -> Maybe Subst
 unify t1 t2 = unifyAll [(t1, t2)]
 
--- Solves a system of term equations E = [(t1, u1), (t2, u2), ...] step by step.
+-- | Solve a system of term equations @[(t1, u1), (t2, u2), ...]@ step by step,
+-- returning their Most General Unifier (MGU) or 'Nothing' on clash or occurs-check failure.
 unifyAll :: [(Term, Term)] -> Maybe Subst
 unifyAll eqs = solve eqs emptySubst
   where

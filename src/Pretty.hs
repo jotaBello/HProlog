@@ -1,3 +1,11 @@
+{-|
+Module      : Pretty
+Description : Prolog syntax pretty-printer
+License     : MIT
+
+Formats 'Term', t'Clause', 'Program', 'Goal', and 'Subst' values back into
+readable Prolog syntax, including list sugar and atom quoting.
+-}
 module Pretty
   ( prettyTerm
   , prettyClause
@@ -15,7 +23,8 @@ import Syntax (Term(..), Clause(..), Program, Goal, Subst)
 -- 1. Terms and Prolog Lists
 -- ============================================================================
 
--- Converts a Term into readable Prolog syntax, reconstructing lists [a, b] and [H | T].
+-- | Convert a 'Term' into readable Prolog syntax, reconstructing lists
+-- such as @[a, b]@ and @[H | T]@ and quoting atoms as needed to round-trip.
 prettyTerm :: Term -> String
 prettyTerm (Var v)              = v
 prettyTerm (Struct "[]" [])     = "[]"
@@ -63,25 +72,28 @@ splitList other               = ([], Just other)
 -- 2. Clauses, Programs, Goals, and Substitutions
 -- ============================================================================
 
+-- | Format a definite clause as a fact or rule terminated by @.@.
 prettyClause :: Clause -> String
 prettyClause (Clause h [])   = prettyTerm h ++ "."
 prettyClause (Clause h body) =
   prettyTerm h ++ " :- " ++ intercalate ", " (map prettyTerm body) ++ "."
 
+-- | Format a program with one clause per line.
 prettyProgram :: Program -> String
 prettyProgram = unlines . map prettyClause
 
+-- | Format a conjunction of goal terms (or @[]@ if empty).
 prettyGoal :: Goal -> String
 prettyGoal []    = "[]"
 prettyGoal terms = intercalate ", " (map prettyTerm terms)
 
--- Formats a single computed answer substitution.
+-- | Format a single computed answer substitution (or @true.@ if empty).
 prettySubst :: Subst -> String
 prettySubst []       = "true."
 prettySubst bindings =
   intercalate ", " [ v ++ " = " ++ prettyTerm t | (v, t) <- bindings ] ++ "."
 
--- Formats the full list of answers returned by solveDFS / solveBFS.
+-- | Format the full list of answers returned by search (or @false.@ if empty).
 prettyAnswers :: [Subst] -> String
 prettyAnswers [] = "false."
 prettyAnswers xs = unlines (map prettySubst xs)

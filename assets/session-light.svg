@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 695 546" width="695" height="546" role="img" aria-label="HProlog example REPL session">
   <g font-family="ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, DejaVu Sans Mono, monospace" font-size="15" xml:space="preserve">
-    <text x="12" y="24"><tspan fill="#0e7490" font-weight="600">HProlog 0.9.0</tspan><tspan fill="#57606a"> — Pure Haskell Prolog Interpreter.</tspan></text>
+    <text x="12" y="24"><tspan fill="#0e7490" font-weight="600">HProlog</tspan><tspan fill="#57606a"> — Pure Haskell Prolog Interpreter.</tspan></text>
     <text x="12" y="48"><tspan fill="#57606a">Type ':help' for commands or enter a query directly.</tspan></text>
     <text x="12" y="72"><tspan fill="#0969da" font-weight="600"> ?- </tspan><tspan fill="#8250df">:load</tspan><tspan fill="#1f2328"> examples/peano.pl</tspan></text>
     <text x="12" y="96"><tspan fill="#1a7f37">Loaded 'examples/peano.pl' (4 clauses).</tspan></text>

@@ -1,3 +1,11 @@
+{-|
+Module      : Solver
+Description : Variable renaming, SLD resolution steps, and answer extraction
+License     : MIT
+
+Provides collision-free step-indexed variable renaming, leftmost-literal SLD
+resolution steps, and cleanup of computed answer substitutions.
+-}
 module Solver
   ( renameTerm
   , renameClause
@@ -20,18 +28,18 @@ import Unify (applySubst, applySubstGoal, unify)
 -- 1. Variable Renaming
 -- ============================================================================
 
--- Appends a step suffix to every variable in a term (e.g. X -> X_1)
+-- | Append a step suffix to every variable in a term (e.g. @X@ becomes @X_1@).
 renameTerm :: Int -> Term -> Term
 renameTerm step (Var v)            = Var (v ++ "_" ++ show step)
 renameTerm step (Struct name args) = Struct name (map (renameTerm step) args)
 
--- Renames all variables occurring in both the head and body of a clause.
+-- | Rename all variables occurring in both the head and body of a clause.
 renameClause :: Int -> Clause -> Clause
 renameClause step (Clause h body) =
   Clause (renameTerm step h) (map (renameTerm step) body)
 
--- Returns the smallest step index (>= 1) strictly greater than any numeric
--- '_n' suffix appearing in the given variable names, preventing capture.
+-- | Return the smallest step index (@>= 1@) strictly greater than any numeric
+-- @_n@ suffix appearing in the given variable names, preventing capture.
 nextFreeStep :: [Var] -> Int
 nextFreeStep vars = 1 + maximum (0 : mapMaybe trailingStep vars)
   where
@@ -50,9 +58,9 @@ nextFreeStep vars = 1 + maximum (0 : mapMaybe trailingStep vars)
 -- 2. SLD Resolution Step (Leftmost Selection Rule)
 -- ============================================================================
 
--- Attempts one SLD resolution step between the leftmost atom of a goal
+-- | Attempt one SLD resolution step between the leftmost atom of a goal
 -- and a single clause from the program (renamed using a collision-free step).
--- Returns Just (newResolvent, mgu) on success, or Nothing on failure.
+-- Returns @'Just' (newResolvent, mgu)@ on success, or 'Nothing' on failure.
 resolveWithClause :: Int -> Goal -> Clause -> Maybe (Goal, Subst)
 resolveWithClause _ [] _ = Nothing
 resolveWithClause step goal@(selected : restGoal) clause =
@@ -64,8 +72,8 @@ resolveWithClause step goal@(selected : restGoal) clause =
          let resolvent = applySubstGoal mgu (bodyTerms ++ restGoal)
          in Just (resolvent, mgu)
 
--- Expands a goal against every clause in the program (preserving clause order),
--- returning all valid (resolvent, mgu) pairs for this step.
+-- | Expand a goal against every clause in the program (preserving clause order),
+-- returning all valid @(resolvent, mgu)@ pairs for this step.
 resolveStep :: Program -> Int -> Goal -> [(Goal, Subst)]
 resolveStep prog step goal = mapMaybe (resolveWithClause step goal) prog
 
@@ -73,18 +81,18 @@ resolveStep prog step goal = mapMaybe (resolveWithClause step goal) prog
 -- 3. Computed Answer Extraction
 -- ============================================================================
 
--- Keeps only bindings for variables in the given list (discarding trivial X = X).
+-- | Keep only bindings for variables in the given list, discarding trivial @X = X@ bindings.
 restrictSubst :: [Var] -> Subst -> Subst
 restrictSubst vars subst =
   [ (v, t) | (v, t) <- subst, v `elem` vars, t /= Var v ]
 
--- Restricts the accumulated substitution of an SLD refutation to the visible
+-- | Restrict the accumulated substitution of an SLD refutation to the visible
 -- (non-anonymous) variables occurring in the initial goal, eliminating internal
 -- renamed variable aliases and formatting any remaining anonymous vars cleanly.
 extractAnswer :: Goal -> Subst -> Subst
 extractAnswer initialGoal = extractAnswerFor (varsInGoal initialGoal)
 
--- Same answer cleanup over an explicit list of query/equation variables.
+-- | Clean up an answer substitution over an explicit list of query or equation variables.
 extractAnswerFor :: [Var] -> Subst -> Subst
 extractAnswerFor allVars subst =
   let visibleVars = filter (not . isAnonVar) allVars

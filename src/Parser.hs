@@ -1,3 +1,12 @@
+{-|
+Module      : Parser
+Description : Lexer and recursive-descent parser for pure Prolog
+License     : MIT
+
+Parses Prolog programs, single clauses, goals, standalone terms, and
+unification equation lists, including list sugar, single-quoted atoms,
+line comments, and anonymous wildcard freshening.
+-}
 module Parser
   ( parseProgram
   , parseClauseStr
@@ -253,6 +262,7 @@ freshenEquations eqs = snd (go 1 eqs)
 -- 4. Public Entry Points
 -- ============================================================================
 
+-- | Parse a complete Prolog program consisting of zero or more dot-terminated clauses.
 parseProgram :: String -> Either String Program
 parseProgram input = do
   toks <- tokenize input
@@ -265,6 +275,7 @@ parseProgram input = do
       cs <- go rest
       Right (c : cs)
 
+-- | Parse a single fact or rule (trailing @.@ is optional).
 parseClauseStr :: String -> Either String Clause
 parseClauseStr input = do
   toks <- tokenize input
@@ -273,6 +284,8 @@ parseClauseStr input = do
     [] -> Right c
     _  -> Left "Trailing text after clause."
 
+-- | Parse a conjunction of goal literals (trailing @.@ is optional) and
+-- freshen anonymous @_@ variables as @_#1@, @_#2@, etc.
 parseGoalStr :: String -> Either String Goal
 parseGoalStr input = do
   toks <- tokenize input
@@ -283,6 +296,7 @@ parseGoalStr input = do
     TLParen : _ -> Left "No space allowed between a functor and '('."
     _           -> Left "Trailing text at the end of the query."
 
+-- | Parse a single Prolog term (trailing @.@ is optional).
 parseTermStr :: String -> Either String Term
 parseTermStr input = do
   toks <- tokenize input
@@ -292,6 +306,8 @@ parseTermStr input = do
     [TDot] -> Right term
     _      -> Left "Expected a single term."
 
+-- | Parse a comma-separated list of term equations @t1 = u1, ...@ (trailing @.@
+-- is optional) and freshen anonymous @_@ variables as @_#1@, @_#2@, etc.
 parseEquationsStr :: String -> Either String [(Term, Term)]
 parseEquationsStr input = do
   toks <- tokenize input
