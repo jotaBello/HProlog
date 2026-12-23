@@ -1,0 +1,75 @@
+name: Build WASM & Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install system prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl zstd jq unzip
+
+      - name: Install ghc-wasm-meta
+        env:
+          FLAVOUR: "9.12"
+        run: |
+          curl -fsSL https://gitlab.haskell.org/haskell-wasm/ghc-wasm-meta/-/raw/master/bootstrap.sh | sh
+
+      - name: Build HProlog WASM reactor & generate JSFFI glue
+        run: |
+          source ~/.ghc-wasm/env
+          wasm32-wasi-ghc --version
+          wasm32-wasi-cabal --version
+          wasm32-wasi-cabal build exe:hprolog-wasm
+
+          WASM_BIN="$(wasm32-wasi-cabal list-bin exe:hprolog-wasm)"
+          mkdir -p dist
+          cp -r web/* dist/
+          cp "$WASM_BIN" dist/hprolog.wasm
+
+          node "$(wasm32-wasi-ghc --print-libdir)/post-link.mjs" \
+            -i dist/hprolog.wasm \
+            -o dist/ghc_wasm_jsffi.js
+
+          ls -lh dist/
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
