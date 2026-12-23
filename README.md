@@ -69,7 +69,7 @@ cabal run hprolog -- path/to/file.pl
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/session-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/session-light.svg">
-  <img alt="HProlog example REPL session" src="assets/session-light.svg" width="760">
+  <img alt="HProlog example REPL session" src="assets/session-light.svg">
 </picture>
 
 <details>
@@ -95,9 +95,9 @@ Search strategy will be shown in prompt (BFS).
   MGU: X = a, Y = g(a).
 [BFS] ?- :unify X = f(X)
   false. (failed to unify / occurs check)
-[BFS] ?- :ast [1, 2, X]
-  Prolog : [1, 2, X]
-  Haskell: Struct "." [Struct "1" [],Struct "." [Struct "2" [],Struct "." [Var "X",Struct "[]" []]]]
+[BFS] ?- :ast [1, X]
+  Prolog : [1, X]
+  Haskell: Struct "." [Struct "1" [],Struct "." [Var "X",Struct "[]" []]]
 ```
 
 </details>
