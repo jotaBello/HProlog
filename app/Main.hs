@@ -2,8 +2,9 @@
 module Main where
 
 import Control.Exception (IOException, displayException, try)
-import Data.Char (isSpace)
+import Data.Char (isDigit, isSpace)
 import Data.List (isPrefixOf, isSuffixOf, nub)
+import Text.Read (readMaybe)
 import System.Directory (canonicalizePath)
 import System.Environment (getArgs)
 import System.IO (hFlush, readFile', stdout)
@@ -24,12 +25,13 @@ import System.Console.Haskeline
 import Syntax (Term(..), Program, Goal, Subst, varsInTerm)
 import Unify (unifyAll)
 import Solver (extractAnswerFor)
-import Search (Strategy(..), solveWith)
+import Search (Strategy(..), buildTree, solveWith)
 import Pretty
   ( prettyTerm
   , prettyClause
   , prettyProgram
   , prettySubst
+  , prettyTree
   )
 import Parser
   ( parseProgram
@@ -151,6 +153,8 @@ handleMetaCommand st (cmd, arg) =
     "assert"  -> liftIO (assertClause st arg) >>= replLoop
     "ast"     -> liftIO (showAst arg) >> replLoop st
     "unify"   -> liftIO (showUnify arg) >> replLoop st
+    "t"       -> liftIO (showTree st arg) >> replLoop st
+    "tree"    -> liftIO (showTree st arg) >> replLoop st
     _         -> do
       outputStrLn ("Unknown command ':" ++ cmd ++ "'. Type ':help'.")
       replLoop st
@@ -218,9 +222,9 @@ assertClause st "" = do
 assertClause st input =
   case parseClauseStr input of
     Left err -> putStrLn (formatParseError err) >> pure st
-    Right c  -> do
-      putStrLn ("Added: " ++ prettyClause c)
-      pure st { stAsserted = stAsserted st ++ [c] }
+    Right cl -> do
+      putStrLn ("Added: " ++ prettyClause cl)
+      pure st { stAsserted = stAsserted st ++ [cl] }
 
 showAst :: String -> IO ()
 showAst "" = putStrLn "Usage: :ast <term>  e.g. :ast [1, 2, X]"
@@ -242,6 +246,37 @@ showUnify input =
         Just s  ->
           let eqVars = nub (concatMap (\(t1, t2) -> varsInTerm t1 ++ varsInTerm t2) eqs)
           in putStrLn ("  MGU: " ++ prettySubst (extractAnswerFor eqVars s))
+
+showTree :: ReplState -> String -> IO ()
+showTree st input =
+  case parseTreeArgs input of
+    Left err -> putStrLn err
+    Right (depth, goalStr) ->
+      case parseGoalStr goalStr of
+        Left err   -> putStrLn (formatParseError err)
+        Right goal -> putStr (prettyTree depth (buildTree (currentProgram st) goal))
+
+parseTreeArgs :: String -> Either String (Int, String)
+parseTreeArgs raw =
+  case break isSpace (trim raw) of
+    ("", _) -> Left treeUsage
+    (tok, rest)
+      | all isDigit tok ->
+          let goalStr = trim rest
+          in case readMaybe tok :: Maybe Integer of
+               Just n
+                 | n >= 0 && n <= toInteger (maxBound :: Int) ->
+                     if null goalStr
+                       then Left treeUsage
+                       else Right (fromInteger n, goalStr)
+               _ -> Left "Depth must be a non-negative integer."
+      | "-" `isPrefixOf` tok && not (null (drop 1 tok)) && all isDigit (drop 1 tok) ->
+          Left "Depth must be a non-negative integer."
+      | otherwise ->
+          Right (defaultTreeDepth, trim raw)
+  where
+    defaultTreeDepth = 5
+    treeUsage = "Usage: :tree [depth] <goal>  e.g. :tree 4 abueloDe(X, Y)"
 
 printListing :: ReplState -> IO ()
 printListing st =
@@ -440,6 +475,7 @@ printHelp = putStr $ unlines
   , "  :strategy [show|hide]  Show or hide strategy in prompt"
   , "  :ast <term>            Show internal Haskell AST vs Prolog syntax"
   , "  :unify <t1 = t2, ...>  Run unifyAll directly (with occurs check)"
+  , "  :tree [depth] <goal>   Show the SLD derivation tree (:t)"
   , ""
   , "Session:"
   , "  :clear                 Clear the console screen"

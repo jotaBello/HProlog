@@ -3,8 +3,8 @@ Module      : Pretty
 Description : Prolog syntax pretty-printer
 License     : MIT
 
-Formats 'Term', t'Clause', 'Program', 'Goal', and 'Subst' values back into
-readable Prolog syntax, including list sugar and atom quoting.
+Formats 'Term', t'Clause', 'Program', 'Goal', 'Subst', and 'SLDTree' values
+back into readable Prolog syntax, including list sugar and atom quoting.
 -}
 module Pretty
   ( prettyTerm
@@ -13,11 +13,13 @@ module Pretty
   , prettyGoal
   , prettySubst
   , prettyAnswers
+  , prettyTree
   ) where
 
 import Data.Char (isAlphaNum, isDigit, isLower)
 import Data.List (intercalate)
 import Syntax (Term(..), Clause(..), Program, Goal, Subst)
+import Search (SLDTree(..))
 
 -- ============================================================================
 -- 1. Terms and Prolog Lists
@@ -97,3 +99,46 @@ prettySubst bindings =
 prettyAnswers :: [Subst] -> String
 prettyAnswers [] = "false."
 prettyAnswers xs = unlines (map prettySubst xs)
+
+-- ============================================================================
+-- 3. SLD Derivation Trees
+-- ============================================================================
+
+-- | Render an 'SLDTree' up to @maxDepth@ using Unicode tree connectors,
+-- compact status symbols, and per-step substitutions.
+prettyTree :: Int -> SLDTree -> String
+prettyTree maxDepth root = unlines (render True maxDepth "" [] root)
+  where
+    render :: Bool -> Int -> String -> Subst -> SLDTree -> [String]
+    render _ _ _ stepSubst (Success subst) =
+      ["✓ " ++ prettySubst subst ++ formatStep stepSubst]
+    render isRoot _ _ stepSubst (Fail goal) =
+      [goalPrefix isRoot ++ prettyGoal goal ++ "  ✗" ++ formatStep stepSubst]
+    render isRoot depth _ stepSubst (Node goal _)
+      | depth <= 0 =
+          [goalPrefix isRoot ++ prettyGoal goal ++ "  …" ++ formatStep stepSubst]
+    render isRoot depth prefix stepSubst (Node goal children) =
+      (goalPrefix isRoot ++ prettyGoal goal ++ formatStep stepSubst)
+      : renderChildren (depth - 1) prefix children
+
+    goalPrefix :: Bool -> String
+    goalPrefix True  = "?- "
+    goalPrefix False = ""
+
+    renderChildren :: Int -> String -> [(Subst, SLDTree)] -> [String]
+    renderChildren _ _ [] = []
+    renderChildren depth prefix [(stepSubst, lastChild)] =
+      addConnector (prefix ++ "└── ") (render False depth (prefix ++ "    ") stepSubst lastChild)
+    renderChildren depth prefix ((stepSubst, child) : rest) =
+      addConnector (prefix ++ "├── ") (render False depth (prefix ++ "│   ") stepSubst child)
+      ++ renderChildren depth prefix rest
+
+    addConnector :: String -> [String] -> [String]
+    addConnector _ [] = []
+    addConnector connector (firstLine : restLines) =
+      (connector ++ firstLine) : restLines
+
+    formatStep :: Subst -> String
+    formatStep []       = ""
+    formatStep bindings =
+      "  {" ++ intercalate ", " [ v ++ " = " ++ prettyTerm t | (v, t) <- bindings ] ++ "}"
