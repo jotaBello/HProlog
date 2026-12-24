@@ -18,7 +18,6 @@ build-type:         Simple
 extra-doc-files:    README.md
                   , CHANGELOG.md
                   , assets/*.svg
-extra-source-files: examples/*.pl
 
 source-repository head
     type:     git
