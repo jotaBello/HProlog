@@ -16,7 +16,7 @@ It implements pure SLD resolution over definite (Horn) clauses, equation-based u
 - **Unification with Occurs Check**: Computes Most General Unifiers (`unify` / `unifyAll`) and rejects cyclic terms such as `X = f(X)`.
 - **Lazy SLD Trees (DFS & BFS)**: Uses Haskell's lazy evaluation to construct potentially infinite SLD trees on demand, letting you switch between `DFS` (chronological backtracking) and `BFS` (complete search).
 - **Prolog Syntax & List Sugar**: Supports facts, rules (`:-`), single-quoted atoms, numbers (as 0-arity atoms), anonymous variables (`_`), `%` line comments, and list notation (`[]`, `[a, b]`, `[H | T]`).
-- **Interactive REPL**: Built with `haskeline`, featuring interactive answer stepping (`;` for more answers), live `:assert`, file loading/reloading, `:ast` inspection, and standalone `:unify` equation solving.
+- **Interactive REPL**: Built with `haskeline`, featuring interactive answer stepping (`;` for more answers), live `:assert`, file loading/reloading, `:ast` inspection, standalone `:unify` equation solving, and `:tree` SLD derivation tree visualization.
 - **Pure Scope**: By design, there are no cuts (`!`), arithmetic evaluation (`is`), or side-effect built-ins—only pure logic programming.
 
 ## Project Structure
@@ -28,6 +28,7 @@ HProlog/
 ├── assets/              # README demo & static session SVGs (dark/light)
 ├── examples/
 │   ├── README.pl        # Sample facts used in the README demo
+│   ├── cruzar_rio.pl    # Wolf, goat, and cabbage BFS planning example
 │   ├── familia.pl       # Family relationships example
 │   └── peano.pl         # Peano arithmetic example
 ├── src/
@@ -130,6 +131,7 @@ Press `;` after an answer to request the next solution, or press `Enter` to stop
 | `:strategy [show\|hide]` | — | Toggle or set whether `[DFS]` / `[BFS]` appears in the prompt |
 | `:ast <term>` | — | Show both Prolog pretty output and the internal Haskell `Term` AST |
 | `:unify <t1 = t2, ...>` | — | Solve unification equations directly with occurs check |
+| `:tree [depth] <goal>` | `:t` | Show the SLD derivation tree (default depth 5) |
 | `:clear` | — | Clear the terminal screen |
 | `:help` | `:h` | Show the built-in command reference |
 | `:quit` | `:q` | Exit the REPL |

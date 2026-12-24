@@ -1,6 +1,6 @@
 cabal-version:      3.0
 name:               hprolog
-version:            0.9.5.0
+version:            1.0.0.0
 synopsis:           A minimalist Prolog interpreter written in pure Haskell
 description:
     HProlog is a minimalist logic programming interpreter written in pure Haskell.
