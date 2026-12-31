@@ -1,7 +1,38 @@
-const EXAMPLES = {
-  peano: {
+// ============================================================================
+// HProlog Sandbox — Minimalist browser playground for pure SLD resolution
+// ============================================================================
+
+// Metadata for known repository examples (loaded dynamically from ./examples/)
+const EXAMPLE_META = {
+  "peano.pl": {
+    desc: "Peano arithmetic (great for comparing DFS vs BFS).",
+    defaultQuery: "add(s(z), s(s(z)), R).",
+  },
+  "famila.pl": {
+    desc: "Family facts, rules, and recursive ancestor relation (uses dif/2 in sibling rules).",
+    defaultQuery: "abueloDe(X, jose).",
+  },
+  "family.pl": {
+    desc: "Family facts, rules, and recursive ancestor/2 relation.",
+    defaultQuery: "grandfatherOf(X, joseph).",
+  },
+  "lists.pl": {
+    desc: "Pure predicates over lists: member/2 and append/3.",
+    defaultQuery: "append(A, B, [a, b, c]).",
+  },
+  "README.pl": {
+    desc: "Descriptive facts about HProlog.",
+    defaultQuery: "written_in(hprolog, What).",
+  },
+};
+
+// Built-in fallback when ./examples/index.json is absent (e.g. serving web/ directly)
+const FALLBACK_EXAMPLES = [
+  {
     file: "peano.pl",
-    code: `% Aritmética de Peano (ideal para comparar DFS vs BFS)
+    desc: EXAMPLE_META["peano.pl"].desc,
+    defaultQuery: EXAMPLE_META["peano.pl"].defaultQuery,
+    code: `% --- Peano Arithmetic ---
 
 peano(z).
 peano(s(N)) :-
@@ -10,129 +41,187 @@ peano(s(N)) :-
 add(z, Y, Y).
 add(s(X), Y, s(Z)) :-
   add(X, Y, Z).`,
-    queries: [
-      "add(s(z), s(s(z)), R).",
-      "peano(N).",
-      "add(X, Y, s(s(z))).",
-    ],
   },
-  familia: {
-    file: "familia.pl",
-    code: `hombre(juan).
-hombre(jose).
-hombre(pedro).
+];
 
-mujer(maria).
-mujer(ana).
+let exampleEntries = FALLBACK_EXAMPLES;
+let usingFallbackExamples = true;
+let userEditedEditor = false;
 
-progenitor(juan, jose).
-progenitor(maria, jose).
-progenitor(maria, ana).
-progenitor(pedro, juan).
-
-esMadre(X) :- mujer(X), progenitor(X, _).
-esPadre(X) :- hombre(X), progenitor(X, _).
-hijoDe(X, Y) :- progenitor(Y, X).
-abueloDe(X, Y) :- hombre(X), progenitor(X, Z), progenitor(Z, Y).
-
-ancestro(X, X).
-ancestro(X, Y) :- progenitor(X, Z), ancestro(Z, Y).`,
-    queries: [
-      "abueloDe(X, jose).",
-      "esMadre(X).",
-      "ancestro(pedro, Quien).",
-    ],
+const TREE_THEMES = {
+  default: {
+    bg: "#ffffff",
+    edge: "#6e4b9e",
+    edgeActive: "#442178",
+    edgeFail: "#b91c1c",
+    badgeFill: "#442178",
+    badgeText: "#ffffff",
+    goalFill: "#ede7f6",
+    goalStroke: "#442178",
+    goalText: "#2c144e",
+    okFill: "#9be59b",
+    okStroke: "#1b7a1b",
+    okText: "#0f470f",
+    failFill: "#f8d7da",
+    failStroke: "#a71d2a",
+    failText: "#6f131b",
+    truncFill: "#fef3c7",
+    truncStroke: "#b45309",
+    truncText: "#78350f",
+    selectedStroke: "#111111",
   },
-  listas: {
-    file: "listas.pl",
-    code: `% Predicados puros sobre listas
-
-member(X, [X | _]).
-member(X, [_ | T]) :-
-  member(X, T).
-
-append([], Ys, Ys).
-append([X | Xs], Ys, [X | Zs]) :-
-  append(Xs, Ys, Zs).`,
-    queries: [
-      "append([1, 2], [3, 4], R).",
-      "append(A, B, [a, b, c]).",
-      "member(X, [uno, dos, tres]).",
-    ],
+  dracula: {
+    bg: "#282a36",
+    edge: "#6272a4",
+    edgeActive: "#bd93f9",
+    edgeFail: "#ff5555",
+    badgeFill: "#bd93f9",
+    badgeText: "#282a36",
+    goalFill: "#44475a",
+    goalStroke: "#bd93f9",
+    goalText: "#f8f8f2",
+    okFill: "#2f5f3f",
+    okStroke: "#50fa7b",
+    okText: "#50fa7b",
+    failFill: "#5c262a",
+    failStroke: "#ff5555",
+    failText: "#ff9999",
+    truncFill: "#5a4d24",
+    truncStroke: "#f1fa8c",
+    truncText: "#f1fa8c",
+    selectedStroke: "#ff79c6",
   },
-  readme: {
-    file: "README.pl",
-    code: `% Hechos descriptivos de HProlog
-
-question(hell_yeah).
-made_by(jotaBello, hprolog).
-
-written_in(hprolog, pure_haskell).
-purpose(hprolog, declarative_programming_course).
-
-faq(is_this_haskell, hell_yeah).
-faq(search_strategies, [dfs, bfs]).
-faq(supports_occurs_check, yes).
-faq(cuts_or_side_effects, none_pure_sld_only).
-faq(why_haskell, lazy_evaluation_gives_infinite_sld_trees_for_free).`,
-    queries: [
-      "faq(Tema, Respuesta).",
-      "written_in(hprolog, Que).",
-    ],
+  monokai: {
+    bg: "#272822",
+    edge: "#75715e",
+    edgeActive: "#ae81ff",
+    edgeFail: "#f92672",
+    badgeFill: "#ae81ff",
+    badgeText: "#272822",
+    goalFill: "#3e3d32",
+    goalStroke: "#66d9ef",
+    goalText: "#f8f8f2",
+    okFill: "#354a21",
+    okStroke: "#a6e22e",
+    okText: "#a6e22e",
+    failFill: "#4f1c2e",
+    failStroke: "#f92672",
+    failText: "#ff88b0",
+    truncFill: "#4d4522",
+    truncStroke: "#e6db74",
+    truncText: "#e6db74",
+    selectedStroke: "#fd971f",
+  },
+  "mono-blue": {
+    bg: "#f8fbff",
+    edge: "#6b93c9",
+    edgeActive: "#0b3d91",
+    edgeFail: "#93a3b8",
+    badgeFill: "#0b3d91",
+    badgeText: "#ffffff",
+    goalFill: "#e6f0ff",
+    goalStroke: "#1d5bbf",
+    goalText: "#0a2540",
+    okFill: "#cfe2ff",
+    okStroke: "#0b3d91",
+    okText: "#06204f",
+    failFill: "#f1f5f9",
+    failStroke: "#64748b",
+    failText: "#475569",
+    truncFill: "#dbeafe",
+    truncStroke: "#3b82f6",
+    truncText: "#1e3a8a",
+    selectedStroke: "#020617",
+  },
+  "black-white": {
+    bg: "#ffffff",
+    edge: "#444444",
+    edgeActive: "#000000",
+    edgeFail: "#777777",
+    badgeFill: "#000000",
+    badgeText: "#ffffff",
+    goalFill: "#ffffff",
+    goalStroke: "#000000",
+    goalText: "#000000",
+    okFill: "#e5e5e5",
+    okStroke: "#000000",
+    okText: "#000000",
+    failFill: "#f7f7f7",
+    failStroke: "#666666",
+    failText: "#333333",
+    truncFill: "#eeeeee",
+    truncStroke: "#333333",
+    truncText: "#111111",
+    selectedStroke: "#000000",
   },
 };
 
-// DOM references
+// DOM refs
 const statusDot = document.getElementById("status-dot");
-const statusText = document.getElementById("status-text");
-const exampleSelect = document.getElementById("example-select");
+const versionText = document.getElementById("version-text");
+const newBtn = document.getElementById("new-btn");
+const saveBtn = document.getElementById("save-btn");
+const examplesBtn = document.getElementById("examples-btn");
+const helpBtn = document.getElementById("help-btn");
+const modalBackdrop = document.getElementById("modal-backdrop");
+const examplesList = document.getElementById("examples-list");
+
+const tabBtns = document.querySelectorAll(".tab-btn");
+const programContainer = document.getElementById("program-container");
+const canvasContainer = document.getElementById("canvas-container");
+const maxDepthContainer = document.getElementById("max-depth-container");
+const treeOptions = document.getElementById("tree-options");
+
 const programEditor = document.getElementById("program-editor");
 const lineGutter = document.getElementById("line-gutter");
-const editorFileLabel = document.getElementById("editor-file-label");
-const clauseCountLabel = document.getElementById("clause-count-label");
-const resetExampleBtn = document.getElementById("reset-example-btn");
+const programState = document.getElementById("program-state");
+const reconsultBtn = document.getElementById("reconsult");
 
-const goalInput = document.getElementById("goal-input");
-const runQueryBtn = document.getElementById("run-query-btn");
-const stratButtons = document.querySelectorAll(".seg-btn[data-strategy]");
-const suggestedQueries = document.getElementById("suggested-queries");
+const stratBtns = document.querySelectorAll(".strat-btn");
 const maxAnswersInput = document.getElementById("max-answers");
 const maxDepthInput = document.getElementById("max-depth");
+const queryInput = document.getElementById("query-input");
+const runQueryBtn = document.getElementById("run-query-btn");
+const outputEl = document.getElementById("output");
 
-const answersStats = document.getElementById("answers-stats");
-const answersList = document.getElementById("answers-list");
-const nextAnswerBtn = document.getElementById("next-answer-btn");
-const showAllBtn = document.getElementById("show-all-btn");
-
-const sldSvg = document.getElementById("sld-svg");
 const svgStage = document.getElementById("svg-stage");
+const sldSvg = document.getElementById("sld-svg");
 const showOrderToggle = document.getElementById("show-order-toggle");
 const zoomInBtn = document.getElementById("zoom-in-btn");
 const zoomOutBtn = document.getElementById("zoom-out-btn");
 const zoomFitBtn = document.getElementById("zoom-fit-btn");
-const nodeInspectorText = document.getElementById("node-inspector-text");
+const nodeInspector = document.getElementById("node-inspector");
+const themePills = document.querySelectorAll(".theme-pill");
 
-const unifyInput = document.getElementById("unify-input");
-const runUnifyBtn = document.getElementById("run-unify-btn");
-const unifyResult = document.getElementById("unify-result");
-
-const astInput = document.getElementById("ast-input");
-const runAstBtn = document.getElementById("run-ast-btn");
-const astResult = document.getElementById("ast-result");
-
-const helpBtn = document.getElementById("help-btn");
-const helpDialog = document.getElementById("help-dialog");
-const closeHelpBtn = document.getElementById("close-help-btn");
+const shareTitleInput = document.getElementById("share-title");
+const generateLinkBtn = document.getElementById("generate-link-btn");
+const shareResult = document.getElementById("share-result");
+const shareUrlInput = document.getElementById("share-url");
+const copyLinkBtn = document.getElementById("copy-link-btn");
+const copyFeedback = document.getElementById("copy-feedback");
 
 // State
 let wasmReady = false;
+let activeTab = "program";
 let currentStrategy = "dfs";
-let lastQueryResult = null;
-let shownAnswerCount = 0;
-let activeAnswerIndex = 0;
-let selectedTreeNode = null;
+let currentTheme = "default";
 
-// SVG pan/zoom state
+let hasConsulted = false;
+let consultedProgram = null;
+let isDirty = false;
+
+// Active stepping session (press Enter repeatedly to request the next answer)
+let activeSession = null;
+
+// Query history (Up / Down arrow keys)
+const queryHistory = [];
+let historyCursor = -1;
+let historyDraft = "";
+
+// SLD tree state
+let lastTreeResult = null;
+let activeAnswerIndex = -1;
+let selectedTreeNode = null;
 let viewBox = { x: 0, y: 0, w: 800, h: 460 };
 let baseBounds = { x: 0, y: 0, w: 800, h: 460 };
 let isDragging = false;
@@ -142,21 +231,52 @@ let dragStart = { clientX: 0, clientY: 0, vx: 0, vy: 0 };
 const worker = new Worker("./worker.js", { type: "module" });
 let nextRpcId = 1;
 const pendingRpc = new Map();
+let workerErrorShown = false;
+
+function showRuntimeError(message) {
+  wasmReady = false;
+  statusDot.className = "status-dot error";
+  statusDot.title = message;
+  versionText.textContent = "HProlog WASM (not loaded)";
+  reconsultBtn.disabled = true;
+  runQueryBtn.disabled = true;
+  if (!workerErrorShown) {
+    workerErrorShown = true;
+    prependSystemMessage("runtime", message, "is-error");
+  }
+}
+
+worker.onerror = (event) => {
+  showRuntimeError(
+    event.message ||
+      "Failed to start the WASM worker (hprolog.wasm and ghc_wasm_jsffi.js are missing)."
+  );
+};
+
+worker.onmessageerror = () => {
+  showRuntimeError("Communication error with the WebAssembly worker.");
+};
 
 worker.onmessage = (event) => {
   const msg = event.data;
   if (msg.type === "status") {
-    statusText.textContent = msg.status === "ready" ? "Listo (WASM)" : msg.message;
-    statusDot.className = "status-dot " + (msg.status === "ready" ? "ready" : msg.status === "error" ? "error" : "");
     wasmReady = msg.status === "ready";
+    statusDot.className =
+      "status-dot" + (wasmReady ? " ready" : msg.status === "error" ? " error" : "");
+    statusDot.title = msg.message || "";
+    versionText.textContent =
+      msg.status === "error" ? "HProlog WASM (not loaded)" : "HProlog 0.8.0 (WASM)";
+    reconsultBtn.disabled = !wasmReady;
     runQueryBtn.disabled = !wasmReady;
-    runUnifyBtn.disabled = !wasmReady;
-    runAstBtn.disabled = !wasmReady;
-    if (wasmReady && !lastQueryResult) {
-      executeQuery();
+
+    if (wasmReady && !hasConsulted && programEditor.value.trim().length > 0) {
+      consultProgram();
+    } else if (msg.status === "error") {
+      showRuntimeError(msg.message || "Failed to load hprolog.wasm.");
     }
     return;
   }
+
   const resolver = pendingRpc.get(msg.id);
   if (!resolver) return;
   pendingRpc.delete(msg.id);
@@ -172,90 +292,648 @@ function callWasm(action, payload) {
   });
 }
 
-// Editor gutter & keyboard ergonomics
+// ============================================================================
+// Utilities
+// ============================================================================
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function stripTrailingDot(str) {
+  return str.endsWith(".") ? str.slice(0, -1) : str;
+}
+
+function encodeSharePayload(obj) {
+  const json = JSON.stringify(obj);
+  const bytes = new TextEncoder().encode(json);
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
+function decodeSharePayload(hashStr) {
+  if (!hashStr || !hashStr.startsWith("#s=")) return null;
+  try {
+    let b64 = hashStr.slice(3).replaceAll("-", "+").replaceAll("_", "/");
+    while (b64.length % 4) b64 += "=";
+    const binary = atob(b64);
+    const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================================
+// Editor gutter & state
+// ============================================================================
+
 function syncLineNumbers() {
   const lines = programEditor.value.split("\n").length;
   let out = "";
-  for (let i = 1; i <= lines; i++) {
-    out += i + (i < lines ? "\n" : "");
-  }
+  for (let i = 1; i <= lines; i++) out += i + (i < lines ? "\n" : "");
   lineGutter.textContent = out;
   lineGutter.scrollTop = programEditor.scrollTop;
 }
 
-programEditor.addEventListener("input", syncLineNumbers);
+function clearActiveSession() {
+  if (activeSession && activeSession.nextBtn) {
+    activeSession.nextBtn.remove();
+    activeSession.nextBtn = null;
+  }
+  activeSession = null;
+}
+
+function updateProgramStateUI(kind, text) {
+  programState.textContent = text;
+  programState.className = "program-state" + (kind ? " " + kind : "");
+  reconsultBtn.textContent = hasConsulted ? "Reconsult program" : "Consult program";
+  reconsultBtn.classList.toggle("needs-consult", !hasConsulted || isDirty);
+}
+
+programEditor.addEventListener("input", () => {
+  userEditedEditor = true;
+  syncLineNumbers();
+  if (hasConsulted && programEditor.value !== consultedProgram) {
+    isDirty = true;
+    updateProgramStateUI("dirty", "modified *");
+  } else if (hasConsulted) {
+    isDirty = false;
+    updateProgramStateUI("", "consulted");
+  } else {
+    updateProgramStateUI("", "not consulted");
+  }
+});
+
 programEditor.addEventListener("scroll", () => {
   lineGutter.scrollTop = programEditor.scrollTop;
 });
+
 programEditor.addEventListener("keydown", (e) => {
   if (e.key === "Tab") {
     e.preventDefault();
     const start = programEditor.selectionStart;
     const end = programEditor.selectionEnd;
     programEditor.setRangeText("  ", start, end, "end");
-    syncLineNumbers();
+    programEditor.dispatchEvent(new Event("input"));
   } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && wasmReady) {
     e.preventDefault();
-    executeQuery();
+    consultProgram().then((ok) => {
+      if (ok && queryInput.value.trim()) {
+        runQueryFromInput(true);
+      }
+    });
   }
 });
 
-// Examples
-function loadExample(key, runImmediately = false) {
-  const ex = EXAMPLES[key] || EXAMPLES.peano;
-  editorFileLabel.textContent = ex.file;
-  programEditor.value = ex.code;
-  syncLineNumbers();
-  goalInput.value = ex.queries[0];
-  clauseCountLabel.textContent = "Editable";
+// ============================================================================
+// Tabs & Modals
+// ============================================================================
 
-  suggestedQueries.innerHTML = "";
-  for (const q of ex.queries) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "chip";
-    btn.textContent = q;
-    btn.onclick = () => {
-      goalInput.value = q;
-      if (wasmReady) executeQuery();
-    };
-    suggestedQueries.appendChild(btn);
-  }
-  if (runImmediately && wasmReady) {
-    executeQuery();
+function switchTab(tab) {
+  activeTab = tab;
+  tabBtns.forEach((btn) => {
+    btn.classList.toggle("selected-section", btn.dataset.tab === tab);
+  });
+  const isDeriv = tab === "derivation";
+  programContainer.classList.toggle("active", !isDeriv);
+  programContainer.hidden = isDeriv;
+  canvasContainer.classList.toggle("active", isDeriv);
+  canvasContainer.hidden = !isDeriv;
+  maxDepthContainer.hidden = !isDeriv;
+  treeOptions.hidden = !isDeriv;
+  if (isDeriv && lastTreeResult) {
+    renderSvgTree(true);
   }
 }
 
-exampleSelect.addEventListener("change", () => loadExample(exampleSelect.value, true));
-resetExampleBtn.addEventListener("click", () => loadExample(exampleSelect.value, true));
+tabBtns.forEach((btn) => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
 
-// Tabs
-document.querySelectorAll(".tab-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-    document.querySelectorAll(".lab-pane").forEach((p) => p.classList.remove("active"));
-    btn.classList.add("active");
-    document.getElementById("pane-" + btn.dataset.tab).classList.add("active");
+function closeAllModals() {
+  document.querySelectorAll(".sandbox-modal").forEach((m) => (m.hidden = true));
+  modalBackdrop.hidden = true;
+}
+
+function openModal(id) {
+  closeAllModals();
+  const modal = document.getElementById(id);
+  if (!modal) return;
+  modal.hidden = false;
+  modalBackdrop.hidden = false;
+}
+
+modalBackdrop.addEventListener("click", closeAllModals);
+document.querySelectorAll(".modal-close").forEach((btn) => {
+  btn.addEventListener("click", closeAllModals);
+});
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeAllModals();
+});
+
+newBtn.addEventListener("click", () => {
+  programEditor.value = "";
+  syncLineNumbers();
+  queryInput.value = "";
+  outputEl.innerHTML = "";
+  hasConsulted = false;
+  consultedProgram = null;
+  isDirty = false;
+  clearActiveSession();
+  lastTreeResult = null;
+  activeAnswerIndex = -1;
+  selectedTreeNode = null;
+  sldSvg.innerHTML = "";
+  nodeInspector.textContent = "Click a node in the tree to inspect its details.";
+  history.replaceState(null, "", window.location.pathname + window.location.search);
+  updateProgramStateUI("", "not consulted");
+  programEditor.focus();
+});
+
+saveBtn.addEventListener("click", () => {
+  shareResult.hidden = true;
+  copyFeedback.hidden = true;
+  openModal("save-modal");
+});
+
+generateLinkBtn.addEventListener("click", () => {
+  const payload = {
+    t: shareTitleInput.value.trim(),
+    p: programEditor.value,
+    q: queryInput.value,
+    s: currentStrategy,
+  };
+  const encoded = encodeSharePayload(payload);
+  const url = `${window.location.origin}${window.location.pathname}#s=${encoded}`;
+  history.replaceState(null, "", `#s=${encoded}`);
+  shareUrlInput.value = url;
+  shareResult.hidden = false;
+  copyFeedback.hidden = true;
+  shareUrlInput.select();
+});
+
+copyLinkBtn.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(shareUrlInput.value);
+    copyFeedback.hidden = false;
+  } catch {
+    shareUrlInput.select();
+    document.execCommand("copy");
+    copyFeedback.hidden = false;
+  }
+});
+
+examplesBtn.addEventListener("click", () => openModal("examples-modal"));
+helpBtn.addEventListener("click", () => openModal("help-modal"));
+
+function renderExamplesModal() {
+  examplesList.innerHTML = "";
+  for (const entry of exampleEntries) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "example-item";
+    btn.innerHTML =
+      `<span class="example-item-title">${escapeHtml(entry.file)}</span>` +
+      `<span class="example-item-desc">${escapeHtml(entry.desc)}</span>`;
+    btn.addEventListener("click", async () => {
+      closeAllModals();
+      await loadExampleEntry(entry, { autoConsult: true });
+    });
+    examplesList.appendChild(btn);
+  }
+  if (usingFallbackExamples) {
+    const note = document.createElement("p");
+    note.className = "modal-note";
+    note.textContent = "Showing built-in fallback because ./examples/index.json was not found.";
+    examplesList.appendChild(note);
+  }
+}
+
+async function fetchExampleEntries() {
+  try {
+    const res = await fetch("./examples/index.json", { cache: "no-cache" });
+    if (!res.ok) return false;
+    const files = await res.json();
+    if (!Array.isArray(files)) return false;
+    const plFiles = files.filter((f) => typeof f === "string" && f.endsWith(".pl"));
+    if (plFiles.length === 0) return false;
+
+    exampleEntries = plFiles.map((file) => {
+      const meta = EXAMPLE_META[file] || {};
+      return {
+        file,
+        desc: meta.desc || `Example file loaded from examples/${file}.`,
+        defaultQuery: meta.defaultQuery || "",
+        url: `./examples/${encodeURIComponent(file)}`,
+      };
+    });
+    usingFallbackExamples = false;
+    renderExamplesModal();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function loadExampleEntry(entry, { autoConsult = false } = {}) {
+  if (!entry) return false;
+  let code = entry.code;
+  if (typeof code !== "string" && entry.url) {
+    try {
+      const res = await fetch(entry.url, { cache: "no-cache" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      code = await res.text();
+    } catch (err) {
+      prependSystemMessage(`load ${entry.file}`, `Failed to load ${entry.url}: ${err.message}`, "is-error");
+      return false;
+    }
+  }
+  programEditor.value = code || "";
+  syncLineNumbers();
+  queryInput.value = entry.defaultQuery || "";
+  isDirty = hasConsulted;
+  clearActiveSession();
+  updateProgramStateUI("", hasConsulted ? "modified *" : "not consulted");
+  if (autoConsult && wasmReady) {
+    await consultProgram();
+  }
+  return true;
+}
+
+// Clickable snippets in Help modal
+document.querySelectorAll(".snippet-chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    const txt = chip.textContent;
+    if (chip.dataset.insert === "query") {
+      queryInput.value = txt;
+      closeAllModals();
+      queryInput.focus();
+    } else {
+      const cur = programEditor.value;
+      const sep = cur.length > 0 && !cur.endsWith("\n") ? "\n" : "";
+      programEditor.value = cur + sep + txt + "\n";
+      syncLineNumbers();
+      programEditor.dispatchEvent(new Event("input"));
+      closeAllModals();
+      programEditor.focus();
+    }
   });
 });
 
-// Strategy Switch
-stratButtons.forEach((btn) => {
+// Strategy & Tree Theme
+stratBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
     currentStrategy = btn.dataset.strategy;
-    stratButtons.forEach((b) => b.classList.toggle("active", b === btn));
-    if (wasmReady) executeQuery();
+    stratBtns.forEach((b) => b.classList.toggle("active", b === btn));
+    clearActiveSession();
   });
 });
 
-// Help dialog
-helpBtn.addEventListener("click", () => helpDialog.showModal());
-closeHelpBtn.addEventListener("click", () => helpDialog.close());
-helpDialog.addEventListener("click", (e) => {
-  if (e.target === helpDialog) helpDialog.close();
+themePills.forEach((pill) => {
+  pill.addEventListener("click", () => {
+    currentTheme = pill.dataset.theme;
+    themePills.forEach((p) => p.classList.toggle("active", p === pill));
+    renderSvgTree(false);
+  });
 });
 
-// Compute DFS/BFS visit order & map answers to Success nodes
+// ============================================================================
+// Output Stream Helpers (reverse chronological order)
+// ============================================================================
+
+function createGoalCard(promptText) {
+  const lastDiv = document.createElement("div");
+  lastDiv.className = "last";
+  lastDiv.textContent = promptText;
+
+  const goalDiv = document.createElement("div");
+  goalDiv.className = "goal";
+
+  const bodyDiv = document.createElement("div");
+  bodyDiv.className = "goal-answers";
+  goalDiv.appendChild(bodyDiv);
+
+  outputEl.prepend(goalDiv);
+  outputEl.prepend(lastDiv);
+  outputEl.scrollTop = 0;
+
+  return { lastDiv, goalDiv, bodyDiv };
+}
+
+function prependLine(container, text, extraClass = "") {
+  if (container.childNodes.length > 0) {
+    const hr = document.createElement("hr");
+    hr.className = "sep";
+    container.prepend(hr);
+  }
+  const div = document.createElement("div");
+  div.className = "answer" + (extraClass ? " " + extraClass : "");
+  div.textContent = text;
+  container.prepend(div);
+  return div;
+}
+
+function prependSystemMessage(label, text, cls = "") {
+  const { bodyDiv } = createGoalCard(`?- ${label}`);
+  prependLine(bodyDiv, text, cls);
+}
+
+// ============================================================================
+// Consult & Query Lifecycle
+// ============================================================================
+
+async function consultProgram() {
+  if (!wasmReady) return false;
+  const source = programEditor.value;
+  try {
+    const res = await callWasm("query", {
+      program: source,
+      goal: "hp_consult_probe.",
+      strategy: "dfs",
+      maxAnswers: 1,
+      maxDepth: 1,
+    });
+    const { bodyDiv } = createGoalCard("?- consult");
+    if (!res.ok) {
+      updateProgramStateUI("error", "syntax error");
+      prependLine(bodyDiv, res.error, "is-error");
+      return false;
+    }
+    hasConsulted = true;
+    consultedProgram = source;
+    isDirty = false;
+    clearActiveSession();
+    const word = res.clauseCount === 1 ? "clause" : "clauses";
+    updateProgramStateUI("", `${res.clauseCount} ${word}`);
+    prependLine(bodyDiv, `parsing program: ok! (${res.clauseCount} ${word})`);
+    return true;
+  } catch (err) {
+    updateProgramStateUI("error", "error");
+    prependSystemMessage("consult", err.message, "is-error");
+    return false;
+  }
+}
+
+reconsultBtn.addEventListener("click", () => consultProgram());
+
+function recordHistory(q) {
+  if (q && queryHistory[0] !== q) {
+    queryHistory.unshift(q);
+    if (queryHistory.length > 40) queryHistory.pop();
+  }
+  historyCursor = -1;
+  historyDraft = "";
+}
+
+function updateNextInlineButton(session) {
+  if (session.nextBtn) {
+    session.nextBtn.remove();
+    session.nextBtn = null;
+  }
+  if (!session.exhausted && session.metaDiv) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "next-inline-btn";
+    btn.textContent = "next (;)";
+    btn.title = "You can also press ENTER without editing the query";
+    btn.addEventListener("click", () => stepActiveSession(session));
+    session.metaDiv.appendChild(btn);
+    session.nextBtn = btn;
+  }
+}
+
+function stepActiveSession(session) {
+  if (session.cursor < session.answers.length) {
+    const ans = session.answers[session.cursor];
+    const text = stripTrailingDot(ans.pretty);
+    const isTrueOnly = text === "true";
+    prependLine(session.bodyDiv, text, isTrueOnly ? "is-true" : "");
+    activeAnswerIndex = session.cursor;
+    session.cursor++;
+
+    if (activeTab === "derivation" && session.treeResult) {
+      lastTreeResult = session.treeResult;
+      renderSvgTree(false);
+    }
+    updateNextInlineButton(session);
+    return;
+  }
+
+  // Exhausted buffered answers
+  session.exhausted = true;
+  if (session.truncated) {
+    prependLine(
+      session.bodyDiv,
+      `limit reached (max: ${session.maxAnswers})`,
+      "is-limit"
+    );
+  } else {
+    prependLine(session.bodyDiv, "false", "is-false");
+  }
+  updateNextInlineButton(session);
+}
+
+async function runSpecialCommand(raw) {
+  const isUnify = raw === ":unify" || raw.startsWith(":unify ");
+  const arg = raw.slice(isUnify ? 6 : 4).trim();
+  const { bodyDiv } = createGoalCard(`?- ${raw}`);
+
+  if (!arg) {
+    prependLine(
+      bodyDiv,
+      isUnify ? "Usage: :unify t1 = t2, ..." : "Usage: :ast <term>",
+      "is-error"
+    );
+    return;
+  }
+
+  if (isUnify) {
+    const res = await callWasm("unify", { equations: arg });
+    if (!res.ok) {
+      prependLine(bodyDiv, res.error, "is-error");
+      return;
+    }
+    if (!res.unified) {
+      prependLine(bodyDiv, "false (failed to unify / occurs check)", "is-false");
+      return;
+    }
+    const pretty = stripTrailingDot(res.pretty);
+    prependLine(bodyDiv, pretty === "true" ? "true" : `MGU: ${pretty}`, "is-true");
+    return;
+  }
+
+  const res = await callWasm("ast", { term: arg });
+  if (!res.ok) {
+    prependLine(bodyDiv, res.error, "is-error");
+    return;
+  }
+  const box = document.createElement("div");
+  box.className = "write-box";
+  box.textContent = `Prolog : ${res.prolog}\nHaskell: ${res.haskell}`;
+  bodyDiv.prepend(box);
+}
+
+async function runQueryFromInput(forceNew = false) {
+  if (!wasmReady) return;
+  const raw = queryInput.value.trim();
+  if (!raw) return;
+
+  // Special REPL commands (:unify / :ast) work even without consulting a program
+  if (
+    raw === ":unify" ||
+    raw.startsWith(":unify ") ||
+    raw === ":ast" ||
+    raw.startsWith(":ast ")
+  ) {
+    clearActiveSession();
+    recordHistory(raw);
+    try {
+      await runSpecialCommand(raw);
+    } catch (err) {
+      prependSystemMessage(raw, err.message, "is-error");
+    }
+    return;
+  }
+
+  const maxAnswers = Math.max(1, Math.min(200, parseInt(maxAnswersInput.value, 10) || 20));
+  const maxDepth = Math.max(1, Math.min(15, parseInt(maxDepthInput.value, 10) || 6));
+
+  // Pressing Enter again without changing the query advances the active session
+  if (
+    !forceNew &&
+    activeSession &&
+    activeSession.rawQuery === raw &&
+    activeSession.strategy === currentStrategy &&
+    activeSession.maxAnswers === maxAnswers &&
+    activeSession.maxDepth === maxDepth &&
+    activeSession.tab === activeTab
+  ) {
+    stepActiveSession(activeSession);
+    return;
+  }
+
+  if (!hasConsulted) {
+    const { bodyDiv } = createGoalCard(`?- ${raw}`);
+    prependLine(
+      bodyDiv,
+      'No program consulted yet. Click "Consult program" first.',
+      "is-error"
+    );
+    return;
+  }
+
+  recordHistory(raw);
+  const t0 = performance.now();
+  try {
+    const res = await callWasm("query", {
+      program: consultedProgram,
+      goal: raw,
+      strategy: currentStrategy,
+      maxAnswers,
+      maxDepth,
+    });
+    const ms = (performance.now() - t0).toFixed(1);
+    const { goalDiv, bodyDiv } = createGoalCard(`?- ${raw}`);
+
+    if (!res.ok) {
+      clearActiveSession();
+      prependLine(bodyDiv, `error parsing query: ${res.error}`, "is-error");
+      return;
+    }
+
+    clearActiveSession();
+
+    const hr = document.createElement("hr");
+    hr.className = "sep";
+    goalDiv.appendChild(hr);
+
+    const metaDiv = document.createElement("div");
+    metaDiv.className = "goal-meta";
+    const metaText = document.createElement("span");
+    metaText.textContent = `parsing query: ok! · ${res.strategy} · ${res.steps} steps · ${ms} ms`;
+    metaDiv.appendChild(metaText);
+    goalDiv.appendChild(metaDiv);
+
+    const session = {
+      rawQuery: raw,
+      strategy: currentStrategy,
+      maxAnswers,
+      maxDepth,
+      tab: activeTab,
+      answers: res.answers,
+      truncated: res.truncated,
+      cursor: 0,
+      exhausted: false,
+      bodyDiv,
+      metaDiv,
+      nextBtn: null,
+      treeResult: res,
+    };
+    activeSession = session;
+
+    if (activeTab === "derivation") {
+      selectedTreeNode = null;
+      lastTreeResult = res;
+      activeAnswerIndex = res.answers.length > 0 ? 0 : -1;
+      nodeInspector.textContent = "Click a node in the tree to inspect its details.";
+      renderSvgTree(true);
+    }
+
+    if (res.answers.length === 0) {
+      session.exhausted = true;
+      prependLine(
+        bodyDiv,
+        res.truncated ? "no solutions found within the exploration limit" : "false",
+        res.truncated ? "is-limit" : "is-false"
+      );
+      return;
+    }
+
+    // Show first answer immediately
+    stepActiveSession(session);
+  } catch (err) {
+    clearActiveSession();
+    prependSystemMessage(raw, err.message, "is-error");
+  }
+}
+
+runQueryBtn.addEventListener("click", () => runQueryFromInput(false));
+
+queryInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    runQueryFromInput(false);
+  } else if (e.key === "ArrowUp") {
+    if (queryHistory.length === 0) return;
+    e.preventDefault();
+    if (historyCursor === -1) historyDraft = queryInput.value;
+    if (historyCursor < queryHistory.length - 1) {
+      historyCursor++;
+      queryInput.value = queryHistory[historyCursor];
+    }
+  } else if (e.key === "ArrowDown") {
+    if (historyCursor === -1) return;
+    e.preventDefault();
+    if (historyCursor > 0) {
+      historyCursor--;
+      queryInput.value = queryHistory[historyCursor];
+    } else {
+      historyCursor = -1;
+      queryInput.value = historyDraft;
+    }
+  }
+});
+
+// ============================================================================
+// Interactive SLD Derivation Tree (SVG)
+// ============================================================================
+
 function annotateTreeTraversal(root, strategy) {
   const nodeMeta = new Map();
   const successOrder = [];
@@ -263,9 +941,7 @@ function annotateTreeTraversal(root, strategy) {
 
   function recordVisit(node) {
     nodeMeta.set(node, { visitOrder: visitCounter++ });
-    if (node.kind === "success") {
-      successOrder.push(node);
-    }
+    if (node.kind === "success") successOrder.push(node);
   }
 
   if (strategy === "bfs") {
@@ -286,7 +962,6 @@ function annotateTreeTraversal(root, strategy) {
     }
     dfs(root);
   }
-
   return { nodeMeta, successOrder };
 }
 
@@ -313,46 +988,54 @@ function findPathToTarget(root, target) {
   return { pathNodes, pathEdges };
 }
 
-// Tidy SVG Tree Layout
 function truncateText(str, maxLen) {
   if (!str) return "";
   return str.length > maxLen ? str.slice(0, maxLen - 1) + "…" : str;
 }
 
-function nodeLabel(node) {
-  if (node.kind === "success") return "✓ " + node.pretty;
-  if (node.kind === "fail") return "✗ " + node.goal;
-  if (node.kind === "truncated") return "… " + node.goal;
-  return "?- " + node.goal;
-}
-
 function layoutTree(root) {
-  const NODE_H = 34;
+  const NODE_H = 42;
   const H_GAP = 22;
-  const V_GAP = 54;
+  const V_GAP = 56;
   const CHAR_W = 7.4;
-  const PAD_X = 22;
+  const PAD_X = 24;
 
   function measure(node) {
-    const raw = nodeLabel(node);
-    const display = truncateText(raw, 34);
-    const w = Math.max(92, Math.min(280, Math.round(display.length * CHAR_W + PAD_X)));
+    let topText = "";
+    let subText = "";
+    if (node.kind === "success") {
+      topText = "□";
+      subText = stripTrailingDot(node.pretty);
+    } else if (node.kind === "fail") {
+      topText = "✗";
+      subText = node.goal;
+    } else if (node.kind === "truncated") {
+      topText = "…";
+      subText = node.goal;
+    } else {
+      topText = node.goal;
+      subText = "";
+    }
+
+    const dispTop = truncateText(topText, 30);
+    const dispSub = truncateText(subText, 30);
+    const longest = Math.max(dispTop.length, dispSub.length, 6);
+    const w = Math.max(82, Math.min(260, Math.round(longest * CHAR_W + PAD_X)));
     const children = (node.children || []).map(measure);
     let subtreeW = w;
     if (children.length > 0) {
       const totalChildren =
-        children.reduce((acc, c) => acc + c.subtreeW, 0) +
-        H_GAP * (children.length - 1);
+        children.reduce((acc, c) => acc + c.subtreeW, 0) + H_GAP * (children.length - 1);
       subtreeW = Math.max(w, totalChildren);
     }
-    return { node, display, raw, w, h: NODE_H, subtreeW, children, x: 0, y: 0 };
+    return { node, dispTop, dispSub, w, h: NODE_H, subtreeW, children, x: 0, y: 0 };
   }
 
   const measured = measure(root);
 
   function assignCoords(item, leftX, depth) {
     item.x = leftX + item.subtreeW / 2;
-    item.y = depth * (NODE_H + V_GAP) + 28;
+    item.y = depth * (NODE_H + V_GAP) + 32;
     if (item.children.length > 0) {
       const totalChildren =
         item.children.reduce((acc, c) => acc + c.subtreeW, 0) +
@@ -389,33 +1072,30 @@ function layoutTree(root) {
   collect(measured);
 
   const margin = 36;
-  const bounds = {
-    x: minX - margin,
-    y: minY - margin,
-    w: Math.max(360, maxX - minX + margin * 2),
-    h: Math.max(240, maxY - minY + margin * 2),
+  return {
+    items,
+    edges,
+    bounds: {
+      x: minX - margin,
+      y: minY - margin,
+      w: Math.max(360, maxX - minX + margin * 2),
+      h: Math.max(240, maxY - minY + margin * 2),
+    },
   };
-
-  return { items, edges, bounds };
 }
 
 function applyViewBox() {
   sldSvg.setAttribute("viewBox", `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`);
 }
 
-function fitTreeView() {
-  viewBox = { ...baseBounds };
-  applyViewBox();
-}
-
 function renderSvgTree(resetCamera = true) {
+  const theme = TREE_THEMES[currentTheme] || TREE_THEMES.default;
+  svgStage.style.background = theme.bg;
   sldSvg.innerHTML = "";
-  if (!lastQueryResult || !lastQueryResult.ok || !lastQueryResult.tree) {
-    return;
-  }
+  if (!lastTreeResult || !lastTreeResult.ok || !lastTreeResult.tree) return;
 
-  const root = lastQueryResult.tree;
-  const stratKey = (lastQueryResult.strategy || "DFS").toLowerCase();
+  const root = lastTreeResult.tree;
+  const stratKey = (lastTreeResult.strategy || "DFS").toLowerCase();
   const { nodeMeta, successOrder } = annotateTreeTraversal(root, stratKey);
   const activeLeaf =
     activeAnswerIndex >= 0 && activeAnswerIndex < successOrder.length
@@ -431,39 +1111,78 @@ function renderSvgTree(resetCamera = true) {
   }
 
   const NS = "http://www.w3.org/2000/svg";
+  const showOrder = showOrderToggle.checked;
 
-  // Draw edges first
+  // Edges with circular visit-order badges
   const edgeGroup = document.createElementNS(NS, "g");
   for (const edge of edges) {
     const x1 = edge.from.x;
     const y1 = edge.from.y + edge.from.h / 2;
     const x2 = edge.to.x;
     const y2 = edge.to.y - edge.to.h / 2;
-    const midY = (y1 + y2) / 2;
-
-    const path = document.createElementNS(NS, "path");
-    path.setAttribute("d", `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`);
-    path.setAttribute("fill", "none");
-
-    const onActivePath = pathEdges.has(edge.to.node);
+    const onActive = pathEdges.has(edge.to.node);
     const isFail = edge.to.node.kind === "fail";
-    path.setAttribute("stroke", onActivePath ? "#1d4ed8" : isFail ? "#fca5a5" : "#94a3b8");
-    path.setAttribute("stroke-width", onActivePath ? "2.4" : "1.4");
-    if (isFail && !onActivePath) {
-      path.setAttribute("stroke-dasharray", "4 3");
+
+    const line = document.createElementNS(NS, "line");
+    line.setAttribute("x1", x1);
+    line.setAttribute("y1", y1);
+    line.setAttribute("x2", x2);
+    line.setAttribute("y2", y2);
+    line.setAttribute("stroke", onActive ? theme.edgeActive : isFail ? theme.edgeFail : theme.edge);
+    line.setAttribute("stroke-width", onActive ? "2.4" : "1.5");
+    if (isFail && !onActive) line.setAttribute("stroke-dasharray", "4 3");
+    edgeGroup.appendChild(line);
+
+    if (showOrder) {
+      const meta = nodeMeta.get(edge.to.node);
+      if (meta) {
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        const circle = document.createElementNS(NS, "circle");
+        circle.setAttribute("cx", mx);
+        circle.setAttribute("cy", my);
+        circle.setAttribute("r", "10");
+        circle.setAttribute("fill", theme.badgeFill);
+        edgeGroup.appendChild(circle);
+
+        const bt = document.createElementNS(NS, "text");
+        bt.setAttribute("x", mx);
+        bt.setAttribute("y", my + 3.5);
+        bt.setAttribute("text-anchor", "middle");
+        bt.setAttribute("fill", theme.badgeText);
+        bt.setAttribute("font-family", "Inconsolata, monospace");
+        bt.setAttribute("font-size", "10.5");
+        bt.setAttribute("font-weight", "700");
+        bt.textContent = String(meta.visitOrder);
+        edgeGroup.appendChild(bt);
+      }
     }
-    edgeGroup.appendChild(path);
   }
   sldSvg.appendChild(edgeGroup);
 
-  // Draw nodes
+  // Rectangular derivation nodes
   const nodeGroup = document.createElementNS(NS, "g");
-  const showOrder = showOrderToggle.checked;
-
   for (const item of items) {
     const kind = item.node.kind;
     const isSelected = selectedTreeNode === item.node;
     const isOnPath = pathNodes.has(item.node);
+
+    let fill = theme.goalFill;
+    let stroke = theme.goalStroke;
+    let textColor = theme.goalText;
+    if (kind === "success") {
+      fill = theme.okFill;
+      stroke = theme.okStroke;
+      textColor = theme.okText;
+    } else if (kind === "fail") {
+      fill = theme.failFill;
+      stroke = theme.failStroke;
+      textColor = theme.failText;
+    } else if (kind === "truncated") {
+      fill = theme.truncFill;
+      stroke = theme.truncStroke;
+      textColor = theme.truncText;
+    }
 
     const g = document.createElementNS(NS, "g");
     g.style.cursor = "pointer";
@@ -474,76 +1193,37 @@ function renderSvgTree(resetCamera = true) {
       renderSvgTree(false);
     });
 
-    let fill = "#ffffff";
-    let stroke = "#1d4ed8";
-    let textColor = "#0f172a";
-    let strokeDash = "";
-
-    if (kind === "success") {
-      fill = "#ecfdf5";
-      stroke = "#15803d";
-      textColor = "#15803d";
-    } else if (kind === "fail") {
-      fill = "#fef2f2";
-      stroke = "#b91c1c";
-      textColor = "#b91c1c";
-      strokeDash = "4 2";
-    } else if (kind === "truncated") {
-      fill = "#fffbeb";
-      stroke = "#b45309";
-      textColor = "#b45309";
-      strokeDash = "3 2";
-    }
-
     const rect = document.createElementNS(NS, "rect");
     rect.setAttribute("x", item.x - item.w / 2);
     rect.setAttribute("y", item.y - item.h / 2);
     rect.setAttribute("width", item.w);
     rect.setAttribute("height", item.h);
-    rect.setAttribute("rx", "6");
     rect.setAttribute("fill", fill);
-    rect.setAttribute("stroke", isSelected ? "#0f172a" : stroke);
-    rect.setAttribute("stroke-width", isSelected || isOnPath ? "2.3" : "1.3");
-    if (strokeDash) rect.setAttribute("stroke-dasharray", strokeDash);
+    rect.setAttribute("stroke", isSelected ? theme.selectedStroke : stroke);
+    rect.setAttribute("stroke-width", isSelected || isOnPath ? "2.5" : "1.5");
     g.appendChild(rect);
 
-    const text = document.createElementNS(NS, "text");
-    text.setAttribute("x", item.x);
-    text.setAttribute("y", item.y + 4.5);
-    text.setAttribute("text-anchor", "middle");
-    text.setAttribute("fill", textColor);
-    text.setAttribute("font-family", "IBM Plex Mono, monospace");
-    text.setAttribute("font-size", "12");
-    text.setAttribute("font-weight", kind === "success" || isOnPath ? "600" : "500");
-    text.textContent = item.display;
-    g.appendChild(text);
+    const t1 = document.createElementNS(NS, "text");
+    t1.setAttribute("x", item.x);
+    t1.setAttribute("y", item.dispSub ? item.y - 3 : item.y + 4.5);
+    t1.setAttribute("text-anchor", "middle");
+    t1.setAttribute("fill", textColor);
+    t1.setAttribute("font-family", "Inconsolata, monospace");
+    t1.setAttribute("font-size", "13");
+    t1.setAttribute("font-weight", "700");
+    t1.textContent = item.dispTop;
+    g.appendChild(t1);
 
-    if (showOrder) {
-      const meta = nodeMeta.get(item.node);
-      if (meta) {
-        const badgeW = String(meta.visitOrder).length * 7 + 12;
-        const bx = item.x - item.w / 2 - 4;
-        const by = item.y - item.h / 2 - 9;
-        const badge = document.createElementNS(NS, "rect");
-        badge.setAttribute("x", bx);
-        badge.setAttribute("y", by);
-        badge.setAttribute("width", badgeW);
-        badge.setAttribute("height", 16);
-        badge.setAttribute("rx", "4");
-        badge.setAttribute("fill", isOnPath ? "#1d4ed8" : "#334155");
-        g.appendChild(badge);
-
-        const bText = document.createElementNS(NS, "text");
-        bText.setAttribute("x", bx + badgeW / 2);
-        bText.setAttribute("y", by + 11.5);
-        bText.setAttribute("text-anchor", "middle");
-        bText.setAttribute("fill", "#ffffff");
-        bText.setAttribute("font-family", "IBM Plex Mono, monospace");
-        bText.setAttribute("font-size", "10");
-        bText.setAttribute("font-weight", "600");
-        bText.textContent = `#${meta.visitOrder}`;
-        g.appendChild(bText);
-      }
+    if (item.dispSub) {
+      const t2 = document.createElementNS(NS, "text");
+      t2.setAttribute("x", item.x);
+      t2.setAttribute("y", item.y + 13);
+      t2.setAttribute("text-anchor", "middle");
+      t2.setAttribute("fill", textColor);
+      t2.setAttribute("font-family", "Inconsolata, monospace");
+      t2.setAttribute("font-size", "12");
+      t2.textContent = item.dispSub;
+      g.appendChild(t2);
     }
 
     nodeGroup.appendChild(g);
@@ -553,22 +1233,22 @@ function renderSvgTree(resetCamera = true) {
 
 function updateNodeInspector(node, meta) {
   if (!node) {
-    nodeInspectorText.textContent = "Haz clic en un nodo del árbol para ver su detalle completo.";
+    nodeInspector.textContent = "Click a node in the tree to inspect its details.";
     return;
   }
-  const orderStr = meta ? `<span class="stat-tag">Paso #${meta.visitOrder}</span> ` : "";
+  const step = meta ? `[#${meta.visitOrder}] ` : "";
   if (node.kind === "success") {
-    nodeInspectorText.innerHTML = `${orderStr}<strong>Éxito:</strong> <code>${escapeHtml(node.pretty)}</code>`;
+    nodeInspector.textContent = `${step}Success: ${stripTrailingDot(node.pretty)}`;
   } else if (node.kind === "fail") {
-    nodeInspectorText.innerHTML = `${orderStr}<strong>Fallo:</strong> ninguna cláusula unificó con <code>${escapeHtml(node.goal)}</code>`;
+    nodeInspector.textContent = `${step}Failure: no clause unified with ${node.goal}`;
   } else if (node.kind === "truncated") {
-    nodeInspectorText.innerHTML = `${orderStr}<strong>Límite de profundidad:</strong> <code>${escapeHtml(node.goal)}</code>`;
+    nodeInspector.textContent = `${step}Depth limit reached: ${node.goal}`;
   } else {
-    nodeInspectorText.innerHTML = `${orderStr}<strong>Meta pendiente:</strong> <code>${escapeHtml(node.goal)}</code>`;
+    nodeInspector.textContent = `${step}Goal: ${node.goal}`;
   }
 }
 
-// SVG Pan & Zoom
+// Pan & Zoom
 svgStage.addEventListener("mousedown", (e) => {
   isDragging = true;
   dragStart = { clientX: e.clientX, clientY: e.clientY, vx: viewBox.x, vy: viewBox.y };
@@ -577,10 +1257,8 @@ window.addEventListener("mousemove", (e) => {
   if (!isDragging) return;
   const rect = sldSvg.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
-  const dx = ((e.clientX - dragStart.clientX) / rect.width) * viewBox.w;
-  const dy = ((e.clientY - dragStart.clientY) / rect.height) * viewBox.h;
-  viewBox.x = dragStart.vx - dx;
-  viewBox.y = dragStart.vy - dy;
+  viewBox.x = dragStart.vx - ((e.clientX - dragStart.clientX) / rect.width) * viewBox.w;
+  viewBox.y = dragStart.vy - ((e.clientY - dragStart.clientY) / rect.height) * viewBox.h;
   applyViewBox();
 });
 window.addEventListener("mouseup", () => {
@@ -590,8 +1268,7 @@ svgStage.addEventListener(
   "wheel",
   (e) => {
     e.preventDefault();
-    const factor = e.deltaY > 0 ? 1.12 : 0.89;
-    zoomBy(factor);
+    zoomBy(e.deltaY > 0 ? 1.12 : 0.89);
   },
   { passive: false }
 );
@@ -608,230 +1285,37 @@ function zoomBy(factor) {
 
 zoomInBtn.addEventListener("click", () => zoomBy(0.82));
 zoomOutBtn.addEventListener("click", () => zoomBy(1.22));
-zoomFitBtn.addEventListener("click", fitTreeView);
+zoomFitBtn.addEventListener("click", () => {
+  viewBox = { ...baseBounds };
+  applyViewBox();
+});
 showOrderToggle.addEventListener("change", () => renderSvgTree(false));
 
-// Answers rendering
-function renderAnswers() {
-  answersList.innerHTML = "";
-  if (!lastQueryResult) return;
+// ============================================================================
+// Initial Load (shared URL fragment or default example)
+// ============================================================================
 
-  if (!lastQueryResult.ok) {
-    const errDiv = document.createElement("div");
-    errDiv.className = "answer-error";
-    errDiv.textContent = lastQueryResult.error;
-    answersList.appendChild(errDiv);
-    nextAnswerBtn.style.display = "none";
-    showAllBtn.style.display = "none";
-    return;
+renderExamplesModal();
+
+const shared = decodeSharePayload(window.location.hash);
+if (shared && typeof shared.p === "string") {
+  programEditor.value = shared.p;
+  queryInput.value = typeof shared.q === "string" ? shared.q : "";
+  shareTitleInput.value = typeof shared.t === "string" ? shared.t : "";
+  if (shared.s === "bfs" || shared.s === "dfs") {
+    currentStrategy = shared.s;
+    stratBtns.forEach((b) => b.classList.toggle("active", b.dataset.strategy === currentStrategy));
   }
-
-  const answers = lastQueryResult.answers;
-  if (answers.length === 0) {
-    const falseDiv = document.createElement("div");
-    falseDiv.className = "answer-false";
-    falseDiv.textContent = lastQueryResult.truncated
-      ? "Sin soluciones dentro del límite de exploración."
-      : "false.";
-    answersList.appendChild(falseDiv);
-    nextAnswerBtn.style.display = "none";
-    showAllBtn.style.display = "none";
-    return;
-  }
-
-  const slice = answers.slice(0, shownAnswerCount);
-  slice.forEach((ans, idx) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "answer-item" + (idx === activeAnswerIndex ? " active" : "");
-    btn.innerHTML = `<span class="answer-idx">#${idx + 1}</span><span>${escapeHtml(ans.pretty)}</span>`;
-    btn.title = "Resaltar este camino en el árbol SLD";
-    btn.onclick = () => {
-      activeAnswerIndex = idx;
-      renderAnswers();
-      renderSvgTree(false);
-    };
-    answersList.appendChild(btn);
+  syncLineNumbers();
+  updateProgramStateUI("", "not consulted");
+  fetchExampleEntries();
+} else {
+  // Show fallback immediately while fetching ./examples/index.json from CI/Pages
+  loadExampleEntry(exampleEntries[0]);
+  fetchExampleEntries().then(async (loaded) => {
+    if (!loaded || userEditedEditor) return;
+    const preferred =
+      exampleEntries.find((e) => e.file === "peano.pl") || exampleEntries[0];
+    await loadExampleEntry(preferred, { autoConsult: wasmReady });
   });
-
-  if (shownAnswerCount < answers.length) {
-    nextAnswerBtn.style.display = "inline-block";
-    showAllBtn.style.display = "inline-block";
-    nextAnswerBtn.textContent = `Siguiente (;) (${shownAnswerCount}/${answers.length})`;
-  } else {
-    nextAnswerBtn.style.display = "none";
-    showAllBtn.style.display = "none";
-  }
 }
-
-async function executeQuery() {
-  answersStats.textContent = "Resolviendo consulta...";
-  const t0 = performance.now();
-  try {
-    const res = await callWasm("query", {
-      program: programEditor.value,
-      goal: goalInput.value,
-      strategy: currentStrategy,
-      maxAnswers: parseInt(maxAnswersInput.value, 10) || 10,
-      maxDepth: parseInt(maxDepthInput.value, 10) || 6,
-    });
-    const ms = (performance.now() - t0).toFixed(1);
-    lastQueryResult = res;
-    selectedTreeNode = null;
-
-    if (!res.ok) {
-      answersStats.textContent = "Error de sintaxis";
-      sldSvg.innerHTML = "";
-      updateNodeInspector(null, null);
-      renderAnswers();
-      return;
-    }
-
-    clauseCountLabel.textContent = `${res.clauseCount} cláusulas`;
-    shownAnswerCount = Math.min(1, res.answers.length);
-    activeAnswerIndex = res.answers.length > 0 ? 0 : -1;
-
-    answersStats.innerHTML =
-      `<span>Estrategia <span class="stat-tag">${res.strategy}</span></span>` +
-      `<span>Pasos <span class="stat-tag">${res.steps}</span></span>` +
-      `<span>Tiempo <span class="stat-tag">${ms} ms</span></span>` +
-      (res.truncated ? `<span>(límite alcanzado)</span>` : "");
-
-    renderAnswers();
-    renderSvgTree(true);
-    updateNodeInspector(null, null);
-  } catch (err) {
-    answersStats.textContent = "Error de ejecución";
-    answersList.innerHTML = `<div class="answer-error">${escapeHtml(err.message)}</div>`;
-  }
-}
-
-runQueryBtn.addEventListener("click", executeQuery);
-goalInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && wasmReady) executeQuery();
-});
-nextAnswerBtn.addEventListener("click", () => {
-  if (!lastQueryResult || !lastQueryResult.ok) return;
-  if (shownAnswerCount < lastQueryResult.answers.length) {
-    activeAnswerIndex = shownAnswerCount;
-    shownAnswerCount++;
-    renderAnswers();
-    renderSvgTree(false);
-  }
-});
-showAllBtn.addEventListener("click", () => {
-  if (!lastQueryResult || !lastQueryResult.ok) return;
-  shownAnswerCount = lastQueryResult.answers.length;
-  activeAnswerIndex = shownAnswerCount - 1;
-  renderAnswers();
-  renderSvgTree(false);
-});
-
-// Unify Lab
-async function executeUnify() {
-  try {
-    const res = await callWasm("unify", { equations: unifyInput.value });
-    if (!res.ok) {
-      unifyResult.innerHTML = `<div class="answer-error">${escapeHtml(res.error)}</div>`;
-      return;
-    }
-    if (!res.unified) {
-      unifyResult.innerHTML = `
-        <div class="result-banner fail">
-          <strong>Unificación fallida.</strong> Los términos son incompatibles o fueron rechazados por <em>occurs check</em> (término cíclico).
-        </div>`;
-      return;
-    }
-    if (res.bindings.length === 0) {
-      unifyResult.innerHTML = `
-        <div class="result-banner success">
-          <strong>Unificación trivial (true).</strong> Ambos términos ya son idénticos sin nuevas sustituciones.
-        </div>`;
-      return;
-    }
-    const rows = res.bindings
-      .map((b) => `<tr><td>${escapeHtml(b.var)}</td><td>${escapeHtml(b.value)}</td></tr>`)
-      .join("");
-    unifyResult.innerHTML = `
-      <div class="result-banner success" style="margin-bottom:12px;">
-        <strong>MGU encontrado:</strong> <code>${escapeHtml(res.pretty)}</code>
-      </div>
-      <table class="binding-table">
-        <thead><tr><th>Variable</th><th>Sustitución</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>`;
-  } catch (err) {
-    unifyResult.innerHTML = `<div class="answer-error">${escapeHtml(err.message)}</div>`;
-  }
-}
-
-runUnifyBtn.addEventListener("click", executeUnify);
-unifyInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && wasmReady) executeUnify();
-});
-document.querySelectorAll(".unify-preset").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    unifyInput.value = btn.dataset.eq;
-    if (wasmReady) executeUnify();
-  });
-});
-
-// AST Inspector
-function renderAstNodeHtml(node) {
-  if (node.kind === "var") {
-    return `<li><span class="ast-pill var">Var "${escapeHtml(node.name)}"</span></li>`;
-  }
-  const isCons = node.name === "." && node.args.length === 2;
-  const cls = isCons ? "ast-pill cons" : "ast-pill";
-  const label = `Struct "${escapeHtml(node.name)}"` + (node.args.length === 0 ? " []" : "");
-  const childrenHtml =
-    node.args.length > 0
-      ? `<ul>${node.args.map(renderAstNodeHtml).join("")}</ul>`
-      : "";
-  return `<li><span class="${cls}">${label}</span>${childrenHtml}</li>`;
-}
-
-async function executeAst() {
-  try {
-    const res = await callWasm("ast", { term: astInput.value });
-    if (!res.ok) {
-      astResult.innerHTML = `<div class="answer-error">${escapeHtml(res.error)}</div>`;
-      return;
-    }
-    astResult.innerHTML = `
-      <div class="ast-grid">
-        <div class="ast-panel">
-          <h3>Árbol estructural del término</h3>
-          <div class="ast-tree"><ul>${renderAstNodeHtml(res.ast)}</ul></div>
-        </div>
-        <div class="ast-panel">
-          <h3>Representación textual</h3>
-          <pre class="ast-code"><strong>Prolog :</strong> ${escapeHtml(res.prolog)}\n\n<strong>Haskell:</strong> ${escapeHtml(res.haskell)}</pre>
-        </div>
-      </div>`;
-  } catch (err) {
-    astResult.innerHTML = `<div class="answer-error">${escapeHtml(err.message)}</div>`;
-  }
-}
-
-runAstBtn.addEventListener("click", executeAst);
-astInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && wasmReady) executeAst();
-});
-document.querySelectorAll(".ast-preset").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    astInput.value = btn.dataset.term;
-    if (wasmReady) executeAst();
-  });
-});
-
-function escapeHtml(str) {
-  return String(str)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-// Initial load
-loadExample("peano", false);

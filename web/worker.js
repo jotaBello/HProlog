@@ -10,7 +10,7 @@ let wasmExports = null;
 let initPromise = null;
 
 async function initWasm() {
-  self.postMessage({ type: "status", status: "loading", message: "Cargando hprolog.wasm..." });
+  self.postMessage({ type: "status", status: "loading", message: "Loading hprolog.wasm..." });
 
   const __exports = {};
   const jsffi = createGhcWasmJsffi(__exports);
@@ -24,7 +24,7 @@ async function initWasm() {
 
   const response = await fetch("./hprolog.wasm");
   if (!response.ok) {
-    throw new Error(`No se pudo cargar hprolog.wasm (HTTP ${response.status})`);
+    throw new Error(`Failed to load hprolog.wasm (HTTP ${response.status})`);
   }
 
   let instance;
@@ -59,7 +59,7 @@ async function initWasm() {
   }
 
   wasmExports = instance.exports;
-  self.postMessage({ type: "status", status: "ready", message: "HProlog WASM listo en el navegador" });
+  self.postMessage({ type: "status", status: "ready", message: "HProlog WASM ready in browser" });
 }
 
 function ensureReady() {
@@ -96,7 +96,7 @@ self.onmessage = async (event) => {
     } else if (action === "ast") {
       rawJson = await wasmExports.hp_ast(payload.term);
     } else {
-      throw new Error(`Acción desconocida: ${action}`);
+      throw new Error(`Unknown action: ${action}`);
     }
     self.postMessage({ id, ok: true, data: JSON.parse(rawJson) });
   } catch (err) {
