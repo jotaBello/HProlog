@@ -8,8 +8,12 @@ const EXAMPLE_META = {
     desc: "Peano arithmetic (great for comparing DFS vs BFS).",
     defaultQuery: "add(s(z), s(s(z)), R).",
   },
-  "famila.pl": {
-    desc: "Family facts, rules, and recursive ancestor relation (uses dif/2 in sibling rules).",
+  "cruzar_rio.pl": {
+    desc: "Wolf, goat, and cabbage puzzle (loops in DFS, finds optimal 7-step plans in BFS).",
+    defaultQuery: "resolver(Plan).",
+  },
+  "familia.pl": {
+    desc: "Family facts, rules, and recursive ancestor relation (uses Horn-clause dif/2).",
     defaultQuery: "abueloDe(X, jose).",
   },
   "family.pl": {
@@ -265,7 +269,7 @@ worker.onmessage = (event) => {
       "status-dot" + (wasmReady ? " ready" : msg.status === "error" ? " error" : "");
     statusDot.title = msg.message || "";
     versionText.textContent =
-      msg.status === "error" ? "HProlog WASM (not loaded)" : "HProlog 0.8.0 (WASM)";
+      msg.status === "error" ? "HProlog WASM (not loaded)" : "HProlog 1.0.0.0 (WASM)";
     reconsultBtn.disabled = !wasmReady;
     runQueryBtn.disabled = !wasmReady;
 

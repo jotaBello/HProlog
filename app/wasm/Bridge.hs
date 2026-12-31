@@ -99,7 +99,7 @@ solveBounded DFS maxAns budget root =
     goDfs k 0 _ = ([], k, 0, True)
     goDfs k b (Success s) = ([s], k - 1, b - 1, False)
     goDfs k b (Fail _)    = ([], k, b - 1, False)
-    goDfs k b (Node _ children) = goChildren k (b - 1) children
+    goDfs k b (Node _ children) = goChildren k (b - 1) (map snd children)
 
     goChildren :: Int -> Int -> [SLDTree] -> ([Subst], Int, Int, Bool)
     goChildren k b [] = ([], k, b, False)
@@ -125,7 +125,7 @@ solveBounded BFS maxAns budget root = goBfs maxAns budget [root]
     goBfs k b (Fail _ : queue) =
       goBfs k (b - 1) queue
     goBfs k b (Node _ children : queue) =
-      goBfs k (b - 1) (queue ++ children)
+      goBfs k (b - 1) (queue ++ map snd children)
 
 serializeTree :: Int -> SLDTree -> String
 serializeTree _ (Success s) = jsonObj
@@ -144,7 +144,7 @@ serializeTree 0 (Node g _) = jsonObj
 serializeTree depth (Node g children) = jsonObj
   [ ("kind", jsonStr "node")
   , ("goal", jsonStr (prettyGoal g))
-  , ("children", jsonArr (map (serializeTree (depth - 1)) children))
+  , ("children", jsonArr (map (serializeTree (depth - 1) . snd) children))
   ]
 
 serializeTerm :: Term -> String
