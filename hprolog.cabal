@@ -37,7 +37,7 @@ executable hprolog
                     , Search
                     , Pretty
                     , Parser
-    hs-source-dirs:   app
+    hs-source-dirs:   app/cli
                     , src
     build-depends:    directory >= 1.3.7 && < 1.4
                     , haskeline >= 0.8.2 && < 0.9
@@ -52,7 +52,7 @@ executable hprolog-wasm
                     , Search
                     , Pretty
                     , Parser
-    hs-source-dirs:   wasm
+    hs-source-dirs:   app/wasm
                     , src
     if !arch(wasm32)
         buildable:    False

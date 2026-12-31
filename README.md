@@ -24,13 +24,22 @@ It implements pure SLD resolution over definite (Horn) clauses, equation-based u
 ```text
 HProlog/
 ├── app/
-│   └── Main.hs          # Interactive REPL and CLI entry point
+│   ├── cli/
+│   │   └── Main.hs      # Interactive REPL and CLI entry point
+│   └── wasm/
+│       ├── Bridge.hs    # Pure JSON bridge for WASM calls
+│       └── Main.hs      # wasm32-wasi reactor exports
 ├── assets/              # README demo SVGs (dark/light)
 ├── examples/
 │   ├── README.pl        # Sample facts used in the README demo
 │   ├── cruzar_rio.pl    # Wolf, goat, and cabbage BFS planning example
 │   ├── familia.pl       # Family relationships example
 │   └── peano.pl         # Peano arithmetic example
+├── site/
+│   ├── index.html       # Landing page (/)
+│   ├── styles.css
+│   ├── main.js
+│   └── playground/      # Browser WASM sandbox (/playground/)
 ├── src/
 │   ├── Syntax.hs        # Core AST (Term, Clause, Program, Goal, Subst)
 │   ├── Unify.hs         # Substitutions, occurs check, and MGU solver

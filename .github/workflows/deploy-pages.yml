@@ -49,9 +49,8 @@ jobs:
 
           WASM_BIN="$(wasm32-wasi-cabal list-bin exe:hprolog-wasm)"
           rm -rf dist
-          mkdir -p dist/playground
-          cp -r landing/* dist/
-          cp -r web/* dist/playground/
+          mkdir -p dist
+          cp -r site/* dist/
           cp -r examples dist/playground/examples
           find dist/playground/examples -maxdepth 1 -type f -name '*.pl' -printf '%f\n' | sort | jq -Rn '[inputs | select(length > 0)]' > dist/playground/examples/index.json
           cp "$WASM_BIN" dist/playground/hprolog.wasm

@@ -26,7 +26,7 @@ const EXAMPLE_META = {
   },
 };
 
-// Built-in fallback when ./examples/index.json is absent (e.g. serving web/ directly)
+// Built-in fallback when ./examples/index.json is absent (e.g. serving site/playground/ directly)
 const FALLBACK_EXAMPLES = [
   {
     file: "peano.pl",
