@@ -48,18 +48,21 @@ jobs:
           wasm32-wasi-cabal build exe:hprolog-wasm
 
           WASM_BIN="$(wasm32-wasi-cabal list-bin exe:hprolog-wasm)"
-          mkdir -p dist
-          cp -r web/* dist/
-          cp -r examples dist/examples
-          find dist/examples -maxdepth 1 -type f -name '*.pl' -printf '%f\n' | sort | jq -Rn '[inputs | select(length > 0)]' > dist/examples/index.json
-          cp "$WASM_BIN" dist/hprolog.wasm
+          rm -rf dist
+          mkdir -p dist/playground
+          cp -r landing/* dist/
+          cp -r web/* dist/playground/
+          cp -r examples dist/playground/examples
+          find dist/playground/examples -maxdepth 1 -type f -name '*.pl' -printf '%f\n' | sort | jq -Rn '[inputs | select(length > 0)]' > dist/playground/examples/index.json
+          cp "$WASM_BIN" dist/playground/hprolog.wasm
 
           node "$(wasm32-wasi-ghc --print-libdir)/post-link.mjs" \
-            -i dist/hprolog.wasm \
-            -o dist/ghc_wasm_jsffi.js
+            -i dist/playground/hprolog.wasm \
+            -o dist/playground/ghc_wasm_jsffi.js
 
-          ls -lh dist/
-          cat dist/examples/index.json
+          touch dist/.nojekyll
+          ls -lh dist/ dist/playground/
+          cat dist/playground/examples/index.json
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
