@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HProlog Sandbox</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600;700&family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Top toolbar -->
+  <header id="toolbar">
+    <nav class="toolbar-nav" aria-label="Sandbox actions">
+      <ul>
+        <li>
+          <a id="home" href="../" title="Back to HProlog home" aria-label="Back to HProlog home">
+            <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <path d="M5 4h5v8h8V4h5v20h-5v-8h-8v8H5V4z" fill="#ffffff" />
+            </svg>
+          </a>
+        </li>
+        <li><button type="button" id="new-btn" title="New blank sandbox">New</button></li>
+        <li><button type="button" id="save-btn" title="Generate a permanent link in the URL">Save</button></li>
+        <li><button type="button" id="examples-btn" title="Load an example program">Examples</button></li>
+        <li><button type="button" id="help-btn" title="Help and syntax">Help</button></li>
+      </ul>
+    </nav>
+
+    <div id="version-container" aria-live="polite">
+      <span id="status-dot" class="status-dot" title="Loading WebAssembly..."></span>
+      <span id="version-text">HProlog 1.0.0.0 (WASM)</span>
+    </div>
+  </header>
+
+  <!-- Section tabs -->
+  <nav id="sections" aria-label="Sandbox sections">
+    <ul>
+      <li><button type="button" id="program-tab" class="tab-btn selected-section" data-tab="program">Program editor</button></li>
+      <li><button type="button" id="derivation-tab" class="tab-btn" data-tab="derivation">Derivation tree</button></li>
+    </ul>
+  </nav>
+
+  <!-- Main 50 / 50 split layout -->
+  <main id="content">
+    <div id="runable">
+      <!-- Left pane: Program editor or Derivation tree -->
+      <section id="left-pane" aria-label="Left panel">
+        <!-- View 1: Program editor -->
+        <div id="program-container" class="left-view active">
+          <div class="header">
+            <div class="header-title-group">
+              <span>Program</span>
+              <span id="program-state" class="program-state">not consulted</span>
+            </div>
+            <button type="button" id="reconsult" class="btn-purple" disabled>Consult program</button>
+          </div>
+          <div class="editor-shell">
+            <div id="line-gutter" class="line-gutter" aria-hidden="true">1</div>
+            <textarea
+              id="program-editor"
+              spellcheck="false"
+              aria-label="Prolog program editor"
+              placeholder="% Write Prolog facts and rules here...&#10;peano(z).&#10;peano(s(N)) :- peano(N)."
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- View 2: Derivation tree -->
+        <div id="canvas-container" class="left-view" hidden>
+          <div class="canvas-bar">
+            <span class="canvas-hint">Only queries executed under this tab will be drawn.</span>
+            <div class="canvas-controls">
+              <label class="inline-check" title="Show DFS/BFS visit order numbers on edges">
+                <input id="show-order-toggle" type="checkbox" checked />
+                order
+              </label>
+              <button type="button" id="zoom-in-btn" class="btn-flat-sm" title="Zoom in">+</button>
+              <button type="button" id="zoom-out-btn" class="btn-flat-sm" title="Zoom out">−</button>
+              <button type="button" id="zoom-fit-btn" class="btn-flat-sm" title="Fit tree to view">Fit</button>
+            </div>
+          </div>
+          <div id="svg-stage">
+            <svg id="sld-svg" role="img" aria-label="SLD derivation tree"></svg>
+          </div>
+          <div id="node-inspector">Click a node in the tree to inspect its details.</div>
+        </div>
+      </section>
+
+      <!-- Right pane: Query and output (shared across tabs) -->
+      <section id="query-container" aria-label="Query and results">
+        <div class="header query-header">
+          <span>Query</span>
+
+          <div class="header-options">
+            <div class="strategy-toggle" role="group" aria-label="Search strategy">
+              <button type="button" class="strat-btn active" data-strategy="dfs" title="Depth-first search (chronological backtracking)">DFS</button>
+              <button type="button" class="strat-btn" data-strategy="bfs" title="Breadth-first search (complete level-order search)">BFS</button>
+            </div>
+
+            <label id="max-answers-container" class="param-box" title="Maximum number of answers to compute">
+              max:
+              <input id="max-answers" type="number" min="1" max="200" value="20" />
+            </label>
+
+            <label id="max-depth-container" class="param-box" title="Maximum SLD tree depth" hidden>
+              depth:
+              <input id="max-depth" type="number" min="1" max="15" value="6" />
+            </label>
+          </div>
+        </div>
+
+        <div id="query-wrap">
+          <span class="prompt-prefix" aria-hidden="true">?-</span>
+          <input
+            id="query-input"
+            type="text"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            aria-label="Prolog goal"
+            placeholder="Type a Prolog goal here and press ENTER"
+          />
+          <button type="button" id="run-query-btn" class="btn-run" title="Run query or show next answer (Enter)" disabled>↵</button>
+        </div>
+
+        <div id="tree-options" hidden>
+          <span class="tree-options-label">Theme:</span>
+          <div class="theme-pills" role="group" aria-label="Tree theme">
+            <button type="button" class="theme-pill active" data-theme="default">default</button>
+            <button type="button" class="theme-pill" data-theme="dracula">dracula</button>
+            <button type="button" class="theme-pill" data-theme="monokai">monokai</button>
+            <button type="button" class="theme-pill" data-theme="mono-blue">mono-blue</button>
+            <button type="button" class="theme-pill" data-theme="black-white">black-white</button>
+          </div>
+        </div>
+
+        <div id="output" aria-live="polite"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Backdrop to dismiss modals when clicking outside -->
+  <div id="modal-backdrop" hidden></div>
+
+  <!-- Modal: Save / Share permanent URL (client-side only) -->
+  <div id="save-modal" class="sandbox-modal" role="dialog" aria-modal="true" aria-labelledby="save-title" hidden>
+    <div class="modal-head">
+      <h2 id="save-title">Save &amp; share</h2>
+      <button type="button" class="modal-close" data-close="save-modal" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <label class="modal-label" for="share-title">Title (optional)</label>
+      <input id="share-title" class="modal-input" type="text" placeholder="e.g. Peano arithmetic" />
+
+      <button type="button" id="generate-link-btn" class="btn-purple modal-action">Generate permanent link</button>
+
+      <div id="share-result" hidden>
+        <label class="modal-label" for="share-url">Link (encoded directly in the URL):</label>
+        <div class="share-url-row">
+          <input id="share-url" class="modal-input mono" type="text" readonly />
+          <button type="button" id="copy-link-btn" class="btn-purple">Copy</button>
+        </div>
+        <div id="copy-feedback" class="copy-feedback" hidden>Link copied to clipboard!</div>
+      </div>
+
+      <p class="modal-note">
+        No server or database is used: the title, program, query, and search strategy are encoded inside the URL fragment (<code>#s=...</code>).
+      </p>
+    </div>
+  </div>
+
+  <!-- Modal: Examples -->
+  <div id="examples-modal" class="sandbox-modal" role="dialog" aria-modal="true" aria-labelledby="examples-title" hidden>
+    <div class="modal-head">
+      <h2 id="examples-title">Example programs</h2>
+      <button type="button" class="modal-close" data-close="examples-modal" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="modal-intro">Click an example to load and consult it automatically:</p>
+      <div id="examples-list" class="examples-list"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Help and clickable snippets -->
+  <div id="help-modal" class="sandbox-modal" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
+    <div class="modal-head">
+      <h2 id="help-title">HProlog Sandbox Help</h2>
+      <button type="button" class="modal-close" data-close="help-modal" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <p><strong>Quick start:</strong></p>
+      <ul class="help-list">
+        <li>Write facts and rules in <strong>Program</strong> and click <strong>Consult program</strong>.</li>
+        <li>Enter a goal in <strong>Query</strong> and press <code>ENTER</code> to compute the first answer.</li>
+        <li>Press <code>ENTER</code> again without changing the query to get the <strong>next answer</strong> (<code>;</code>).</li>
+        <li>Use <code>↑</code> / <code>↓</code> in the query box for history, and <code>Ctrl+Enter</code> in the editor to reconsult and run.</li>
+      </ul>
+
+      <p><strong>Special query commands:</strong></p>
+      <ul class="help-list">
+        <li><code>:unify f(X) = f(a), Y = g(X)</code> — solves unification equations with <em>occurs check</em>.</li>
+        <li><code>:ast [1, 2, X]</code> — prints the internal Haskell <code>Term</code> representation.</li>
+      </ul>
+
+      <p><strong>Clickable snippets</strong> (insert into Program or load as Query):</p>
+      <div class="snippet-group">
+        <button type="button" class="snippet-chip" data-insert="fact" title="Append to program">likes(ana, prolog).</button>
+        <button type="button" class="snippet-chip" data-insert="fact" title="Append to program">peano(z). peano(s(N)) :- peano(N).</button>
+        <button type="button" class="snippet-chip" data-insert="fact" title="Append to program">append([], Ys, Ys). append([X|Xs], Ys, [X|Zs]) :- append(Xs, Ys, Zs).</button>
+        <button type="button" class="snippet-chip query-chip" data-insert="query" title="Load into Query">:unify X = f(X)</button>
+        <button type="button" class="snippet-chip query-chip" data-insert="query" title="Load into Query">:ast [1, 2, X]</button>
+      </div>
+
+      <p class="modal-note">
+        HProlog implements pure SLD resolution over definite clauses (no <code>!</code>, <code>is</code>, or side effects).
+        <a href="https://github.com/jotaBello/HProlog" target="_blank" rel="noopener noreferrer">View repository on GitHub</a>.
+      </p>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

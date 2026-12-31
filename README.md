@@ -24,13 +24,22 @@ It implements pure SLD resolution over definite (Horn) clauses, equation-based u
 ```text
 HProlog/
 ├── app/
-│   └── Main.hs          # Interactive REPL and CLI entry point
-├── assets/              # README demo & static session SVGs (dark/light)
+│   ├── cli/
+│   │   └── Main.hs      # Interactive REPL and CLI entry point
+│   └── wasm/
+│       ├── Bridge.hs    # Pure JSON bridge for WASM calls
+│       └── Main.hs      # wasm32-wasi reactor exports
+├── assets/              # README demo SVGs (dark/light)
 ├── examples/
 │   ├── README.pl        # Sample facts used in the README demo
 │   ├── cruzar_rio.pl    # Wolf, goat, and cabbage BFS planning example
 │   ├── familia.pl       # Family relationships example
 │   └── peano.pl         # Peano arithmetic example
+├── site/
+│   ├── index.html       # Landing page (/)
+│   ├── styles.css
+│   ├── main.js
+│   └── playground/      # Browser WASM sandbox (/playground/)
 ├── src/
 │   ├── Syntax.hs        # Core AST (Term, Clause, Program, Goal, Subst)
 │   ├── Unify.hs         # Substitutions, occurs check, and MGU solver
@@ -68,15 +77,6 @@ cabal run hprolog -- path/to/file.pl
 
 ### Example Session
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/session-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/session-light.svg">
-  <img alt="HProlog example REPL session" src="assets/session-light.svg">
-</picture>
-
-<details>
-<summary>Copy-pasteable session text</summary>
-
 ```text
 HProlog — Pure Haskell Prolog Interpreter.
 Type ':help' for commands or enter a query directly.
@@ -93,6 +93,14 @@ Search strategy will be shown in prompt (BFS).
   N = z.;
   N = s(z).;
   N = s(s(z)).
+[BFS] ?- :tree 3 peano(N)
+?- peano(N)
+├── ✓ N = z.  {N = z}
+└── peano(N_1)  {N = s(N_1)}
+    ├── ✓ N = s(z).  {N_1 = z}
+    └── peano(N_2)  {N_1 = s(N_2)}
+        ├── ✓ N = s(s(z)).  {N_2 = z}
+        └── peano(N_3)  …  {N_2 = s(N_3)}
 [BFS] ?- :unify f(X) = f(a), Y = g(X)
   MGU: X = a, Y = g(a).
 [BFS] ?- :unify X = f(X)
@@ -101,8 +109,6 @@ Search strategy will be shown in prompt (BFS).
   Prolog : [1, X]
   Haskell: Struct "." [Struct "1" [],Struct "." [Var "X",Struct "[]" []]]
 ```
-
-</details>
 
 Press `;` after an answer to request the next solution, or press `Enter` to stop.
 
