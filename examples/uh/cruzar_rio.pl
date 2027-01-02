@@ -1,8 +1,4 @@
-% --- Acertijo del lobo, la cabra y la col (planificacion con BFS) ---
-%
-% Demuestra la diferencia entre DFS y BFS en HProlog:
-%   - En :dfs entra en bucle infinito porque puede cruzar de ida y vuelta.
-%   - En :bfs encuentra directamente los planes optimos de 7 pasos.
+% --- Acertijo del lobo, la cabra y la col ---
 %
 % Estado: estado(Granjero, Lobo, Cabra, Col), cada uno en izq o der.
 %

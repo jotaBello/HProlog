@@ -1,3 +1,11 @@
+% --- Relaciones familiares ---
+%
+% Consultas sugeridas:
+%   ?- abueloDe(X, Y).
+%   ?- hermanos(X, Y).
+%   ?- ancestro(X, jose).
+%   ?- :tree ancestro(pedro, jose)
+
 hombre(juan).
 hombre(jose).
 hombre(pedro).
