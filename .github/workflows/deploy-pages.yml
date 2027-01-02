@@ -51,7 +51,7 @@ jobs:
           rm -rf dist
           mkdir -p dist
           cp -r site/* dist/
-          cp -r examples dist/examples
+          cp -r examples/site dist/examples
           find dist/examples -maxdepth 1 -type f -name '*.pl' -printf '%f\n' | sort | jq -Rn '[inputs | select(length > 0)]' > dist/examples/index.json
           cp "$WASM_BIN" dist/hprolog.wasm
 

@@ -3,7 +3,7 @@
 // ============================================================================
 
 const EXAMPLE_STRATEGY = {
-  "cruzar_rio.pl": "BFS",
+  "westeros_map.pl": "BFS",
 };
 
 const CANCELLED = Symbol("cancelled");
@@ -506,7 +506,7 @@ const KIND_CLASS = {
         examples.set(file, code);
       }
 
-      const defaultFile = examples.has("familia.pl") ? "familia.pl" : files[0];
+      const defaultFile = files[0];
       currentExample = defaultFile;
       renderTabs(files);
       await selectExample(defaultFile, false);
