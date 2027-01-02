@@ -1,6 +1,6 @@
 # HProlog
 
-HProlog is a minimalist logic programming interpreter written in pure Haskell for a Declarative Programming course.
+HProlog is a minimalist logic programming interpreter written in Haskell for a Declarative Programming course.
 
 It implements pure SLD resolution over definite (Horn) clauses, equation-based unification algorithms, lazy SLD derivation trees, and selectable depth-first (DFS) or breadth-first (BFS) search strategies—all wrapped in an interactive REPL.
 
@@ -78,7 +78,7 @@ cabal run hprolog -- path/to/file.pl
 ### Example Session
 
 ```text
-HProlog — Pure Haskell Prolog Interpreter.
+HProlog — Prolog Interpreter.
 Type ':help' for commands or enter a query directly.
  ?- :load examples/peano.pl
 Loaded 'examples/peano.pl' (4 clauses).

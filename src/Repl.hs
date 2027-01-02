@@ -116,7 +116,7 @@ hprologVersion = "dev"
 #endif
 
 hprologInfo :: String
-hprologInfo = "HProlog " ++ hprologVersion ++ " — Pure Haskell Prolog Interpreter."
+hprologInfo = "HProlog " ++ hprologVersion ++ " — Prolog Interpreter."
 
 bannerLines :: [String]
 bannerLines =

@@ -7,7 +7,7 @@
     en: {
       "meta.title": "HProlog — Pure Prolog interpreter in Haskell",
       "meta.description":
-        "HProlog is a minimalist logic programming interpreter written in pure Haskell. Pure SLD resolution over Horn clauses, unification, lazy derivation trees, and selectable DFS/BFS search.",
+        "HProlog is a minimalist logic programming interpreter written in Haskell. Pure SLD resolution over Horn clauses, unification, lazy derivation trees, and selectable DFS/BFS search.",
 
       "nav.brandAria": "HProlog home",
       "nav.primaryAria": "Primary",
@@ -21,14 +21,14 @@
       "theme.toDarkAria": "Switch to dark mode",
 
       "hero.desc":
-        "A minimalist logic programming interpreter written in pure Haskell. Implements pure SLD resolution over definite Horn clauses, equation-based unification, lazy derivation trees, and selectable DFS or BFS search.",
+        "A minimalist logic programming interpreter written in Haskell. Implements pure SLD resolution over definite Horn clauses, equation-based unification, lazy derivation trees, and selectable DFS or BFS search.",
       "hero.try": "Try it below",
       "hero.install": "Install with Cabal",
       "hero.source": "Source code",
       "hero.metaAria": "Project details",
       "hero.version": "Version",
       "hero.language": "Language",
-      "hero.languageValue": "Pure Haskell (GHC2021)",
+      "hero.languageValue": "Haskell (GHC2021)",
       "hero.license": "License",
 
       "demo.title": "Interactive demo",
@@ -84,7 +84,7 @@
       "install.buildTool": "Build tool",
 
       "footer.creditHtml":
-        'HProlog · MIT License · Written in pure Haskell by <a href="https://github.com/jotaBello" target="_blank" rel="noopener noreferrer">jotaBello</a>',
+        'HProlog · MIT License · By <a href="https://github.com/jotaBello" target="_blank" rel="noopener noreferrer">jotaBello</a>',
 
       "status.loading": "Loading WASM...",
       "status.restarting": "Restarting WASM...",
@@ -113,7 +113,7 @@
     es: {
       "meta.title": "HProlog — Intérprete de Prolog puro en Haskell",
       "meta.description":
-        "HProlog es un intérprete minimalista de programación lógica escrito en Haskell puro. Resolución SLD pura sobre cláusulas de Horn, unificación, árboles de derivación perezosos y búsqueda DFS/BFS seleccionable.",
+        "HProlog es un intérprete minimalista de programación lógica escrito en Haskell. Resolución SLD pura sobre cláusulas de Horn, unificación, árboles de derivación perezosos y búsqueda DFS/BFS seleccionable.",
 
       "nav.brandAria": "Inicio de HProlog",
       "nav.primaryAria": "Navegación principal",
@@ -127,14 +127,14 @@
       "theme.toDarkAria": "Cambiar a modo oscuro",
 
       "hero.desc":
-        "Un intérprete minimalista de programación lógica escrito en Haskell puro. Implementa resolución SLD pura sobre cláusulas de Horn definidas, unificación basada en ecuaciones, árboles de derivación perezosos y búsqueda DFS o BFS seleccionable.",
+        "Un intérprete minimalista de programación lógica escrito en Haskell. Implementa resolución SLD pura sobre cláusulas de Horn definidas, unificación basada en ecuaciones, árboles de derivación perezosos y búsqueda DFS o BFS seleccionable.",
       "hero.try": "Pruébalo abajo",
       "hero.install": "Instalar con Cabal",
       "hero.source": "Código fuente",
       "hero.metaAria": "Detalles del proyecto",
       "hero.version": "Versión",
       "hero.language": "Lenguaje",
-      "hero.languageValue": "Haskell puro (GHC2021)",
+      "hero.languageValue": "Haskell (GHC2021)",
       "hero.license": "Licencia",
 
       "demo.title": "Demo interactiva",
@@ -190,7 +190,7 @@
       "install.buildTool": "Herramienta de build",
 
       "footer.creditHtml":
-        'HProlog · Licencia MIT · Escrito en Haskell puro por <a href="https://github.com/jotaBello" target="_blank" rel="noopener noreferrer">jotaBello</a>',
+        'HProlog · Licencia MIT · Por <a href="https://github.com/jotaBello" target="_blank" rel="noopener noreferrer">jotaBello</a>',
 
       "status.loading": "Cargando WASM...",
       "status.restarting": "Reiniciando WASM...",

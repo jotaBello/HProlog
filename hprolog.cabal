@@ -3,7 +3,7 @@ name:               hprolog
 version:            1.0.0.0
 synopsis:           A minimalist Prolog interpreter written in pure Haskell
 description:
-    HProlog is a minimalist logic programming interpreter written in pure Haskell.
+    HProlog is a minimalist logic programming interpreter written in Haskell.
     It implements pure SLD resolution over definite (Horn) clauses, unification
     with occurs check, lazy SLD derivation trees with selectable DFS/BFS search
     strategies, and an interactive REPL built with haskeline.
