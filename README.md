@@ -1,14 +1,28 @@
-# HProlog
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/banner-light.svg">
+    <img alt="HProlog" src="assets/banner-light.svg" width="400">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="CHANGELOG.md"><img alt="Version" src="https://img.shields.io/github/v/tag/jotaBello/HProlog?label=version&amp;style=flat-square&amp;color=453A62"></a>
+  <a href="https://www.haskell.org/"><img alt="Haskell GHC2021" src="https://img.shields.io/badge/Haskell-GHC2021-5E5086?style=flat-square&amp;logo=haskell&amp;logoColor=white"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-453A62?style=flat-square"></a>
+</p>
 
 HProlog is a minimalist logic programming interpreter written in Haskell for a Declarative Programming course.
 
 It implements pure SLD resolution over definite (Horn) clauses, equation-based unification algorithms, lazy SLD derivation trees, and selectable depth-first (DFS) or breadth-first (BFS) search strategies—all wrapped in an interactive REPL.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/demo-light.svg">
-  <img alt="HProlog REPL demo" src="assets/demo-light.svg" width="560">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/demo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="assets/demo-light.svg">
+    <img alt="HProlog REPL demo" src="assets/demo-light.svg" width="560">
+  </picture>
+</p>
 
 ## Features
 
@@ -29,7 +43,7 @@ HProlog/
 │   └── wasm/
 │       ├── Bridge.hs    # Pure JSON bridge for WASM calls
 │       └── Main.hs      # wasm32-wasi reactor exports
-├── assets/              # README demo SVGs (dark/light)
+├── assets/              # Logo, README banners, and demo SVGs
 ├── examples/
 │   ├── README.pl        # Sample facts used in the README demo
 │   ├── cruzar_rio.pl    # Wolf, goat, and cabbage BFS planning example
