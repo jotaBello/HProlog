@@ -63,8 +63,8 @@ const KIND_CLASS = {
         t(isDark ? "theme.toLightAria" : "theme.toDarkAria")
       );
     }
-    if (themeIconSun) themeIconSun.hidden = !isDark;
-    if (themeIconMoon) themeIconMoon.hidden = isDark;
+    if (themeIconSun) themeIconSun.toggleAttribute("hidden", !isDark);
+    if (themeIconMoon) themeIconMoon.toggleAttribute("hidden", isDark);
     if (themeLabelEl) {
       themeLabelEl.textContent = t(isDark ? "theme.light" : "theme.dark");
     }
