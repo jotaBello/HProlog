@@ -15,6 +15,10 @@
       "nav.features": "Features",
       "nav.install": "Install",
       "nav.langAria": "Language",
+      "theme.light": "Light",
+      "theme.dark": "Dark",
+      "theme.toLightAria": "Switch to light mode",
+      "theme.toDarkAria": "Switch to dark mode",
 
       "hero.desc":
         "A minimalist logic programming interpreter written in pure Haskell. Implements pure SLD resolution over definite Horn clauses, equation-based unification, lazy derivation trees, and selectable DFS or BFS search.",
@@ -117,6 +121,10 @@
       "nav.features": "Características",
       "nav.install": "Instalación",
       "nav.langAria": "Idioma",
+      "theme.light": "Claro",
+      "theme.dark": "Oscuro",
+      "theme.toLightAria": "Cambiar a modo claro",
+      "theme.toDarkAria": "Cambiar a modo oscuro",
 
       "hero.desc":
         "Un intérprete minimalista de programación lógica escrito en Haskell puro. Implementa resolución SLD pura sobre cláusulas de Horn definidas, unificación basada en ecuaciones, árboles de derivación perezosos y búsqueda DFS o BFS seleccionable.",

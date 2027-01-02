@@ -35,9 +35,48 @@ const KIND_CLASS = {
   const versionEl = document.getElementById("project-version");
   const tabsEl = document.getElementById("example-tabs");
   const strategyBtns = Array.from(document.querySelectorAll(".strategy-btn"));
+  const themeToggleBtn = document.getElementById("theme-toggle");
+  const themeIconSun = document.getElementById("theme-icon-sun");
+  const themeIconMoon = document.getElementById("theme-icon-moon");
+  const themeLabelEl = document.getElementById("theme-label");
 
   const i18n = window.HPrologI18n;
   const t = (key, params) => i18n.t(key, params);
+
+  // =========================================================================
+  // Theme controller (system preference on load; no localStorage)
+  // =========================================================================
+
+  function getCurrentTheme() {
+    return document.documentElement.getAttribute("data-theme") === "dark"
+      ? "dark"
+      : "light";
+  }
+
+  function applyTheme(theme) {
+    const isDark = theme === "dark";
+    document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+    if (themeToggleBtn) {
+      themeToggleBtn.setAttribute("aria-pressed", String(isDark));
+      themeToggleBtn.setAttribute(
+        "aria-label",
+        t(isDark ? "theme.toLightAria" : "theme.toDarkAria")
+      );
+    }
+    if (themeIconSun) themeIconSun.hidden = !isDark;
+    if (themeIconMoon) themeIconMoon.hidden = isDark;
+    if (themeLabelEl) {
+      themeLabelEl.textContent = t(isDark ? "theme.light" : "theme.dark");
+    }
+  }
+
+  applyTheme(getCurrentTheme());
+
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener("click", () => {
+      applyTheme(getCurrentTheme() === "dark" ? "light" : "dark");
+    });
+  }
 
   let worker = null;
   let nextRpcId = 1;
@@ -135,6 +174,7 @@ const KIND_CLASS = {
 
   i18n.onChange(() => {
     renderKbStatus();
+    applyTheme(getCurrentTheme());
   });
 
   function syncControls() {

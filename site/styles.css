@@ -1,20 +1,39 @@
 :root {
-  /* Haskell Logo Palette */
+  /* Haskell Logo Palette (Light Mode) */
   --haskell-dark: #453A62;
   --haskell-mid: #5E5086;
   --haskell-light: #8F4E8B;
   --haskell-tint: #F4F2F8;
   --haskell-tint-strong: #EAE5F3;
 
-  /* Swiss Surfaces & Ink */
+  /* Semantic Accent Tokens (Light Mode) */
+  --accent-fill: #453A62;
+  --accent-fill-hover: #5E5086;
+  --accent-ink: #453A62;
+  --accent-mid: #5E5086;
+  --accent-plum: #8F4E8B;
+  --accent-plum-fill: #8F4E8B;
+  --logo-1: #453A62;
+  --logo-2: #5E5086;
+  --logo-3: #8F4E8B;
+
+  /* Swiss Surfaces & Ink (Light Mode) */
   --surface: #FFFFFF;
   --surface-alt: #F7F7F8;
+  --surface-focus: #FDFCFE;
+  --header-bg: rgba(255, 255, 255, 0.96);
   --ink: #16141F;
   --ink-muted: #575366;
+  --ink-placeholder: #8B869C;
   --rule: #E4E1EE;
   --rule-strong: #C9C3DA;
+
+  /* Semantic Status (Light Mode) */
   --error: #B42318;
   --error-bg: #FEF3F2;
+  --limit-ink: #9A3412;
+  --limit-bg: #FFF7ED;
+  --limit-border: #C2410C;
 
   /* Typography */
   --font-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif;
@@ -23,6 +42,44 @@
   /* Layout */
   --max-w: 1120px;
   --pad-x: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+:root[data-theme="dark"] {
+  /* Haskell Logo Palette adapted for Dark Surfaces (WCAG AA/AAA) */
+  --haskell-dark: #C4B7EC;
+  --haskell-mid: #A594DC;
+  --haskell-light: #D48FD0;
+  --haskell-tint: #1E1B2B;
+  --haskell-tint-strong: #29243B;
+
+  /* Semantic Accent Tokens (Dark Mode) */
+  --accent-fill: #6B5B9A;
+  --accent-fill-hover: #7F6EB2;
+  --accent-ink: #C4B7EC;
+  --accent-mid: #A594DC;
+  --accent-plum: #D48FD0;
+  --accent-plum-fill: #8F4E8B;
+  --logo-1: #7D6CB0;
+  --logo-2: #A594DC;
+  --logo-3: #D48FD0;
+
+  /* Swiss Surfaces & Ink (Dark Mode) */
+  --surface: #100F16;
+  --surface-alt: #171520;
+  --surface-focus: #14121D;
+  --header-bg: rgba(16, 15, 22, 0.94);
+  --ink: #F2F0F7;
+  --ink-muted: #A49EB8;
+  --ink-placeholder: #756E8A;
+  --rule: #272436;
+  --rule-strong: #3B3552;
+
+  /* Semantic Status (Dark Mode) */
+  --error: #F97066;
+  --error-bg: #2B1417;
+  --limit-ink: #FDBA74;
+  --limit-bg: #2A1A0E;
+  --limit-border: #EA580C;
 }
 
 *, *::before, *::after {
@@ -47,12 +104,12 @@ body {
 }
 
 a {
-  color: var(--haskell-mid);
+  color: var(--accent-mid);
   text-decoration: none;
 }
 
 a:hover {
-  color: var(--haskell-dark);
+  color: var(--accent-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -74,7 +131,7 @@ code, pre, textarea, input {
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--header-bg);
   backdrop-filter: blur(6px);
   border-bottom: 1px solid var(--rule);
 }
@@ -100,7 +157,7 @@ code, pre, textarea, input {
 
 .brand:hover {
   text-decoration: none;
-  color: var(--haskell-dark);
+  color: var(--accent-ink);
 }
 
 .brand-mark {
@@ -108,10 +165,14 @@ code, pre, textarea, input {
   flex-shrink: 0;
 }
 
+.brand-mark .logo-1 { fill: var(--logo-1); }
+.brand-mark .logo-2 { fill: var(--logo-2); }
+.brand-mark .logo-3 { fill: var(--logo-3); }
+
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1.25rem;
   margin-left: auto;
   font-size: 0.875rem;
   font-weight: 500;
@@ -148,11 +209,11 @@ code, pre, textarea, input {
 
 .lang-btn:hover {
   background: var(--haskell-tint);
-  color: var(--haskell-dark);
+  color: var(--accent-ink);
 }
 
 .lang-btn[aria-pressed="true"] {
-  background: var(--haskell-dark);
+  background: var(--accent-fill);
   color: #FFFFFF;
 }
 
@@ -162,7 +223,7 @@ code, pre, textarea, input {
 }
 
 .site-nav a:hover {
-  color: var(--haskell-dark);
+  color: var(--accent-ink);
   text-decoration: none;
 }
 
@@ -170,8 +231,41 @@ code, pre, textarea, input {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: var(--haskell-dark) !important;
+  color: var(--accent-ink) !important;
   font-weight: 600;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 32px;
+  padding: 0 0.65rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 0;
+  background: var(--surface-alt);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.theme-toggle:hover {
+  background: var(--haskell-tint);
+  border-color: var(--accent-mid);
+  color: var(--accent-ink);
+}
+
+.theme-toggle svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.theme-toggle svg[hidden] {
+  display: none;
 }
 
 /* ── Section Framing (Swiss Numerals + 1px Hairlines) ──── */
@@ -194,7 +288,7 @@ code, pre, textarea, input {
   font-size: 0.8125rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--haskell-mid);
+  color: var(--accent-mid);
   letter-spacing: 0.04em;
 }
 
@@ -212,6 +306,13 @@ code, pre, textarea, input {
   color: var(--ink-muted);
   font-size: 0.95rem;
   max-width: 62ch;
+}
+
+.section-lead code {
+  font-size: 0.85em;
+  background: var(--haskell-tint);
+  color: var(--accent-ink);
+  padding: 0.1rem 0.3rem;
 }
 
 /* ── 01 Hero ────────────────────────────────────────────── */
@@ -237,7 +338,7 @@ code, pre, textarea, input {
 }
 
 .hero-title span {
-  color: var(--haskell-mid);
+  color: var(--accent-mid);
 }
 
 .hero-desc {
@@ -278,27 +379,27 @@ code, pre, textarea, input {
 }
 
 .btn-primary {
-  background: var(--haskell-dark);
+  background: var(--accent-fill);
   color: #FFFFFF;
-  border-color: var(--haskell-dark);
+  border-color: var(--accent-fill);
 }
 
 .btn-primary:hover {
-  background: var(--haskell-mid);
-  border-color: var(--haskell-mid);
+  background: var(--accent-fill-hover);
+  border-color: var(--accent-fill-hover);
   color: #FFFFFF;
 }
 
 .btn-secondary {
   background: var(--surface);
-  color: var(--haskell-dark);
+  color: var(--accent-ink);
   border-color: var(--rule-strong);
 }
 
 .btn-secondary:hover {
   background: var(--haskell-tint);
-  border-color: var(--haskell-mid);
-  color: var(--haskell-dark);
+  border-color: var(--accent-mid);
+  color: var(--accent-ink);
 }
 
 .hero-meta {
@@ -336,9 +437,9 @@ code, pre, textarea, input {
   margin-top: 0.25rem;
 }
 
-.swatch-strip span:nth-child(1) { flex: 1; background: var(--haskell-dark); }
-.swatch-strip span:nth-child(2) { flex: 1; background: var(--haskell-mid); }
-.swatch-strip span:nth-child(3) { flex: 1; background: var(--haskell-light); }
+.swatch-strip span:nth-child(1) { flex: 1; background: var(--logo-1); }
+.swatch-strip span:nth-child(2) { flex: 1; background: var(--logo-2); }
+.swatch-strip span:nth-child(3) { flex: 1; background: var(--logo-3); }
 
 /* ── 02 Split Workbench (Terminal Left + KB Right) ──────── */
 .workbench {
@@ -402,12 +503,12 @@ code, pre, textarea, input {
 }
 
 .strategy-btn[aria-pressed="true"] {
-  background: var(--haskell-dark);
+  background: var(--accent-fill);
   color: #FFFFFF;
 }
 
 .strategy-btn[data-strategy="BFS"][aria-pressed="true"] {
-  background: var(--haskell-light);
+  background: var(--accent-plum-fill);
 }
 
 .terminal-output {
@@ -434,7 +535,7 @@ code, pre, textarea, input {
 }
 
 .term-prompt {
-  color: var(--haskell-mid);
+  color: var(--accent-mid);
   font-weight: 600;
   user-select: none;
 }
@@ -445,7 +546,7 @@ code, pre, textarea, input {
 }
 
 .term-answer {
-  color: var(--haskell-dark);
+  color: var(--accent-ink);
 }
 
 .term-plain {
@@ -453,7 +554,7 @@ code, pre, textarea, input {
 }
 
 .term-true {
-  color: var(--haskell-light);
+  color: var(--accent-plum);
   font-weight: 600;
 }
 
@@ -462,17 +563,17 @@ code, pre, textarea, input {
 }
 
 .term-limit {
-  color: #9A3412;
-  background: #FFF7ED;
+  color: var(--limit-ink);
+  background: var(--limit-bg);
   padding: 0.35rem 0.6rem;
-  border-left: 2px solid #C2410C;
+  border-left: 2px solid var(--limit-border);
   margin-top: 0.25rem;
 }
 
 .term-tree {
-  color: var(--haskell-dark);
+  color: var(--accent-ink);
   background: var(--surface-alt);
-  border-left: 2px solid var(--haskell-mid);
+  border-left: 2px solid var(--accent-mid);
   padding: 0.55rem 0.75rem;
   margin-top: 0.3rem;
   overflow-x: auto;
@@ -507,7 +608,7 @@ code, pre, textarea, input {
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--haskell-dark);
+  color: var(--accent-ink);
   white-space: pre;
   user-select: none;
 }
@@ -524,7 +625,7 @@ code, pre, textarea, input {
 }
 
 .terminal-input::placeholder {
-  color: #8B869C;
+  color: var(--ink-placeholder);
 }
 
 .term-controls {
@@ -553,21 +654,21 @@ code, pre, textarea, input {
 
 .term-btn:hover:not(:disabled) {
   background: var(--haskell-tint);
-  color: var(--haskell-dark);
+  color: var(--accent-ink);
 }
 
 .term-btn-run {
-  background: var(--haskell-dark);
+  background: var(--accent-fill);
   color: #FFFFFF;
 }
 
 .term-btn-run:hover:not(:disabled) {
-  background: var(--haskell-mid);
+  background: var(--accent-fill-hover);
   color: #FFFFFF;
 }
 
 .term-btn-next {
-  color: var(--haskell-light);
+  color: var(--accent-plum);
 }
 
 .term-btn-stop {
@@ -612,9 +713,9 @@ code, pre, textarea, input {
 
 .example-tab[aria-selected="true"] {
   background: var(--haskell-tint);
-  color: var(--haskell-dark);
+  color: var(--accent-ink);
   font-weight: 600;
-  box-shadow: inset 0 -2px 0 var(--haskell-mid);
+  box-shadow: inset 0 -2px 0 var(--accent-mid);
 }
 
 .kb-editor-wrap {
@@ -642,7 +743,7 @@ code, pre, textarea, input {
 }
 
 .kb-editor:focus {
-  background: #FDFCFE;
+  background: var(--surface-focus);
 }
 
 .kb-footer {
@@ -659,7 +760,7 @@ code, pre, textarea, input {
 
 .kb-status {
   font-family: var(--font-mono);
-  color: var(--haskell-dark);
+  color: var(--accent-ink);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -687,8 +788,8 @@ code, pre, textarea, input {
 }
 
 .kb-reset-btn:hover {
-  border-color: var(--haskell-mid);
-  color: var(--haskell-dark);
+  border-color: var(--accent-mid);
+  color: var(--accent-ink);
 }
 
 /* ── 03 Features (1px Hairline Grid) ────────────────────── */
@@ -712,7 +813,7 @@ code, pre, textarea, input {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--haskell-light);
+  color: var(--accent-plum);
   font-variant-numeric: tabular-nums;
 }
 
@@ -734,7 +835,7 @@ code, pre, textarea, input {
 .feature-body code {
   font-size: 0.82em;
   background: var(--haskell-tint);
-  color: var(--haskell-dark);
+  color: var(--accent-ink);
   padding: 0.1rem 0.3rem;
 }
 
@@ -778,13 +879,13 @@ code, pre, textarea, input {
   padding: 0.2rem 0.6rem;
   background: var(--surface);
   border: 1px solid var(--rule-strong);
-  color: var(--haskell-dark);
+  color: var(--accent-ink);
   cursor: pointer;
 }
 
 .copy-btn:hover {
   background: var(--haskell-tint);
-  border-color: var(--haskell-mid);
+  border-color: var(--accent-mid);
 }
 
 .cmd-pre {
@@ -798,7 +899,7 @@ code, pre, textarea, input {
 }
 
 .cmd-pre .cmd-prefix {
-  color: var(--haskell-light);
+  color: var(--accent-plum);
   user-select: none;
 }
 
@@ -843,7 +944,7 @@ code, pre, textarea, input {
 }
 
 .aside-list code {
-  color: var(--haskell-dark);
+  color: var(--accent-ink);
   font-size: 0.82rem;
 }
 
@@ -875,7 +976,7 @@ code, pre, textarea, input {
 }
 
 .footer-links a:hover {
-  color: var(--haskell-dark);
+  color: var(--accent-ink);
 }
 
 /* ── Responsive ─────────────────────────────────────────── */
@@ -949,9 +1050,13 @@ code, pre, textarea, input {
     margin-left: 0;
     padding-top: 0.45rem;
     border-top: 1px solid var(--rule);
-    gap: 1rem;
+    gap: 0.85rem;
     font-size: 0.82rem;
     flex-wrap: wrap;
+  }
+
+  .theme-toggle span {
+    display: none;
   }
 
   .features-grid {
