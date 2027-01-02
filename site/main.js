@@ -111,22 +111,22 @@ const KIND_CLASS = {
     btnResetKb.disabled = !currentExample;
   }
 
-  function applyState(res) {
+  function applyState(res, { preserveReplay = false } = {}) {
     if (!res) return;
     if (typeof res.version === "string" && versionEl) {
       versionEl.textContent = res.version;
     }
-    if (typeof res.prompt === "string") {
+    if (!preserveReplay && typeof res.prompt === "string") {
       currentPrompt = res.prompt;
       promptEl.textContent = currentPrompt;
     }
-    if (typeof res.strategy === "string") {
+    if (!preserveReplay && typeof res.strategy === "string") {
       strategy = res.strategy;
       strategyBtns.forEach((btn) => {
         btn.setAttribute("aria-pressed", btn.dataset.strategy === strategy ? "true" : "false");
       });
     }
-    if (typeof res.showStrategy === "boolean") {
+    if (!preserveReplay && typeof res.showStrategy === "boolean") {
       showStrategy = res.showStrategy;
     }
     if (typeof res.waitingForMore === "boolean") {
@@ -135,7 +135,7 @@ const KIND_CLASS = {
     if (res.clear) {
       outputEl.innerHTML = "";
     }
-    if (res.assertedCount === 0) {
+    if (!preserveReplay && res.assertedCount === 0) {
       replayAsserts = [];
     }
     if (res.ok === false && res.error) {
@@ -255,11 +255,14 @@ const KIND_CLASS = {
   }
 
   async function syncSessionToWorker({ isRestart }) {
-    try {
-      const targetStrategy = isRestart
-        ? strategy
-        : (currentExample && EXAMPLE_STRATEGY[currentExample]) || strategy;
+    // Capture prior session state before loadProgram runs on the fresh worker.
+    const savedStrategy = isRestart
+      ? strategy
+      : (currentExample && EXAMPLE_STRATEGY[currentExample]) || strategy;
+    const savedShowStrategy = isRestart && showStrategy;
+    const savedAsserts = isRestart ? [...replayAsserts] : [];
 
+    try {
       if (kbEditor.value.length > 0 || currentExample) {
         const name = currentExample || "buffer.pl";
         const loadRes = await callWorker(
@@ -268,31 +271,28 @@ const KIND_CLASS = {
           { trackBusy: false }
         );
         editorDirty = false;
-        applyState(loadRes);
+        applyState(loadRes, { preserveReplay: isRestart });
       }
 
-      if (isRestart) {
-        const savedAsserts = [...replayAsserts];
+      if (isRestart && savedAsserts.length > 0) {
         replayAsserts = [];
         for (const cmd of savedAsserts) {
           const res = await callWorker("eval", { input: cmd }, { trackBusy: false });
-          applyState(res);
-          if (res.items?.some((it) => it.kind === "info")) {
-            replayAsserts.push(cmd);
-          }
+          applyState(res, { preserveReplay: true });
+          trackAssertIfNeeded(cmd, res);
         }
       }
 
-      if (targetStrategy === "BFS" || (isRestart && targetStrategy === "DFS")) {
+      if (savedStrategy === "BFS" || (isRestart && savedStrategy === "DFS")) {
         const res = await callWorker(
           "eval",
-          { input: targetStrategy === "BFS" ? ":bfs" : ":dfs" },
+          { input: savedStrategy === "BFS" ? ":bfs" : ":dfs" },
           { trackBusy: false }
         );
-        applyState(res);
+        applyState(res, { preserveReplay: savedShowStrategy });
       }
 
-      if (isRestart && showStrategy) {
+      if (savedShowStrategy) {
         const res = await callWorker(
           "eval",
           { input: ":strategy show" },
@@ -323,12 +323,16 @@ const KIND_CLASS = {
   // Knowledge Base & Examples loading
   // =========================================================================
 
-  async function consultKB({ silent = true } = {}) {
+  async function consultKB({ silent = true, clearAsserts = false } = {}) {
     if (!wasmReady) return false;
     clearTimeout(debounceTimer);
     debounceTimer = null;
     const name = currentExample || "buffer.pl";
     try {
+      if (clearAsserts) {
+        await callWorker("eval", { input: ":reset" }, { trackBusy: false });
+        replayAsserts = [];
+      }
       const res = await callWorker(
         "loadProgram",
         { name, source: kbEditor.value },
@@ -381,7 +385,7 @@ const KIND_CLASS = {
     if (!wasmReady) return;
 
     const desiredStrategy = EXAMPLE_STRATEGY[file] || "DFS";
-    const ok = await consultKB({ silent: true });
+    const ok = await consultKB({ silent: true, clearAsserts: announce });
     if (announce && ok) {
       appendLine("term-info", `Loaded ${file}.`);
     }
@@ -559,8 +563,18 @@ const KIND_CLASS = {
     inputEl.focus();
   });
 
-  btnClear.addEventListener("click", () => {
+  btnClear.addEventListener("click", async () => {
     outputEl.innerHTML = "";
+    if (wasmReady && waitingForMore && !isBusy) {
+      try {
+        const res = await callWorker("dismiss", {}, { trackBusy: false });
+        applyState(res);
+      } catch (err) {
+        if (err !== CANCELLED) {
+          appendLine("term-error", err.message || String(err));
+        }
+      }
+    }
     inputEl.focus();
   });
 
@@ -568,7 +582,7 @@ const KIND_CLASS = {
     if (!currentExample) return;
     kbEditor.value = examples.get(currentExample) || "";
     editorDirty = true;
-    const ok = await consultKB({ silent: false });
+    const ok = await consultKB({ silent: false, clearAsserts: true });
     if (ok) {
       appendLine("term-info", `Reset ${currentExample}.`);
     }
