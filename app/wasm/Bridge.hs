@@ -1,21 +1,54 @@
 module Bridge
-  ( runQueryJson
-  , runUnifyJson
-  , runAstJson
+  ( WasmState(..)
+  , initialWasmState
+  , initResponse
+  , loadProgramResponse
+  , evalResponse
+  , nextResponse
+  , dismissResponse
   ) where
 
-import Data.Char (ord, toLower)
+import Data.Char (ord)
 import Data.List (intercalate)
 import Numeric (showHex)
 
-import Parser (parseEquationsStr, parseGoalStr, parseProgram, parseTermStr)
-import Pretty (prettyGoal, prettySubst, prettyTerm)
-import Search (SLDTree(..), Strategy(..), buildTree)
-import Syntax (Subst, Term(..), Var)
-import Unify (unifyAll)
+import Repl
+  ( OutputItem(..)
+  , OutputKind(..)
+  , ReplEffect(..)
+  , ReplState(..)
+  , bannerLines
+  , currentProgram
+  , formatAnswer
+  , formatLimitMessage
+  , formatPrompt
+  , handleReplInput
+  , hprologVersion
+  , initialState
+  , loadProgramBuffer
+  , trim
+  )
+import Search (SearchResult(..))
 
 -- ============================================================================
--- 1. Minimal Pure-Haskell JSON Helpers (zero extra dependencies)
+-- 1. Session State
+-- ============================================================================
+
+-- Keeps the active lazy '[SearchResult]' tail unevaluated inside 'wsPending'
+-- until the browser explicitly requests the next solution (';' / Next).
+data WasmState = WasmState
+  { wsRepl    :: !ReplState
+  , wsPending :: !(Maybe [SearchResult])
+  }
+
+initialWasmState :: WasmState
+initialWasmState = WasmState
+  { wsRepl    = initialState
+  , wsPending = Nothing
+  }
+
+-- ============================================================================
+-- 2. Minimal Pure-Haskell JSON Helpers (zero extra dependencies)
 -- ============================================================================
 
 jsonStr :: String -> String
@@ -49,168 +82,127 @@ jsonObj :: [(String, String)] -> String
 jsonObj kvs =
   "{" ++ intercalate "," [ jsonStr k ++ ":" ++ v | (k, v) <- kvs ] ++ "}"
 
-jsonError :: String -> String
-jsonError msg = jsonObj
-  [ ("ok", jsonBool False)
-  , ("error", jsonStr msg)
+kindName :: OutputKind -> String
+kindName OutPlain   = "plain"
+kindName OutInfo    = "info"
+kindName OutTrue    = "true"
+kindName OutFalse   = "false"
+kindName OutAnswer  = "answer"
+kindName OutLimit   = "limit"
+kindName OutError   = "error"
+kindName OutTree    = "tree"
+kindName OutListing = "listing"
+
+jsonItem :: OutputItem -> String
+jsonItem item = jsonObj
+  [ ("kind", jsonStr (kindName (oiKind item)))
+  , ("text", jsonStr (oiText item))
   ]
 
-jsonBinding :: (Var, Term) -> String
-jsonBinding (v, t) = jsonObj
-  [ ("var", jsonStr v)
-  , ("value", jsonStr (prettyTerm t))
-  ]
+buildResponse :: Bool -> Maybe String -> Bool -> [OutputItem] -> WasmState -> String
+buildResponse ok mErr shouldClear items ws =
+  let st = wsRepl ws
+      waiting = case wsPending ws of
+                  Just _  -> True
+                  Nothing -> False
+      base =
+        [ ("ok", jsonBool ok)
+        , ("prompt", jsonStr (formatPrompt st))
+        , ("strategy", jsonStr (show (stStrategy st)))
+        , ("showStrategy", jsonBool (stShowStrategy st))
+        , ("clauseCount", jsonInt (length (currentProgram st)))
+        , ("assertedCount", jsonInt (length (stAsserted st)))
+        , ("waitingForMore", jsonBool waiting)
+        , ("clear", jsonBool shouldClear)
+        , ("items", jsonArr (map jsonItem items))
+        ]
+      withErr = case mErr of
+                  Nothing  -> base
+                  Just err -> ("error", jsonStr err) : base
+  in jsonObj withErr
 
-jsonSubst :: Subst -> String
-jsonSubst s = jsonObj
-  [ ("pretty", jsonStr (prettySubst s))
-  , ("bindings", jsonArr (map jsonBinding s))
-  ]
+unavailableMsg :: String
+unavailableMsg = "Command not available in browser demo."
 
 -- ============================================================================
--- 2. Bounded Search & SLD Tree Serialization
+-- 3. Public JSON Entrypoints for the Web Worker
 -- ============================================================================
 
-maxStepBudget :: Int
-maxStepBudget = 4000
+initResponse :: WasmState -> (WasmState, String)
+initResponse ws =
+  let items = map (OutputItem OutInfo) bannerLines
+  in (ws, jsonObj
+       [ ("ok", jsonBool True)
+       , ("version", jsonStr hprologVersion)
+       , ("prompt", jsonStr (formatPrompt (wsRepl ws)))
+       , ("strategy", jsonStr (show (stStrategy (wsRepl ws))))
+       , ("showStrategy", jsonBool (stShowStrategy (wsRepl ws)))
+       , ("clauseCount", jsonInt (length (currentProgram (wsRepl ws))))
+       , ("assertedCount", jsonInt (length (stAsserted (wsRepl ws))))
+       , ("waitingForMore", jsonBool False)
+       , ("clear", jsonBool False)
+       , ("items", jsonArr (map jsonItem items))
+       ])
 
-clamp :: Int -> Int -> Int -> Int
-clamp lo hi x
-  | x < lo    = lo
-  | x > hi    = hi
-  | otherwise = x
+loadProgramResponse :: String -> String -> WasmState -> (WasmState, String)
+loadProgramResponse name src ws =
+  let (res, st') = loadProgramBuffer name src (wsRepl ws)
+      ws' = WasmState { wsRepl = st', wsPending = Nothing }
+  in case res of
+       Left err -> (ws', buildResponse False (Just err) False [] ws')
+       Right _  -> (ws', buildResponse True Nothing False [] ws')
 
-parseStrategy :: String -> Strategy
-parseStrategy s =
-  case map toLower s of
-    "bfs" -> BFS
-    _     -> DFS
-
--- | Runs DFS or BFS with both an answer cap and a node-expansion budget
--- so infinite non-terminating branches cannot hang the browser worker.
--- Returns (answers, hasMoreOrTruncated, stepsUsed).
-solveBounded :: Strategy -> Int -> Int -> SLDTree -> ([Subst], Bool, Int)
-solveBounded DFS maxAns budget root =
-  let (ans, _, remBudget, hitLimit) = goDfs maxAns budget root
-  in (ans, hitLimit, budget - remBudget)
+evalResponse :: String -> WasmState -> (WasmState, String)
+evalResponse raw ws =
+  case (wsPending ws, trim raw) of
+    (Just _, ";") -> nextResponse ws
+    (Just _, "")  -> dismissResponse ws
+    (_, line) ->
+      case handleReplInput (wsRepl ws) line of
+        EffDone items st' ->
+          let ws' = WasmState { wsRepl = st', wsPending = Nothing }
+          in (ws', buildResponse True Nothing False items ws')
+        EffQuery results st' ->
+          stepResults results st'
+        EffClear st' ->
+          let ws' = WasmState { wsRepl = st', wsPending = Nothing }
+          in (ws', buildResponse True Nothing True [] ws')
+        EffQuit st' ->
+          unavailable st'
+        EffLoadFiles _ _ st' ->
+          unavailable st'
+        EffLoadOne _ st' ->
+          unavailable st'
+        EffReloadAll st' ->
+          unavailable st'
   where
-    goDfs :: Int -> Int -> SLDTree -> ([Subst], Int, Int, Bool)
-    goDfs 0 b _ = ([], 0, b, True)
-    goDfs k 0 _ = ([], k, 0, True)
-    goDfs k b (Success s) = ([s], k - 1, b - 1, False)
-    goDfs k b (Fail _)    = ([], k, b - 1, False)
-    goDfs k b (Node _ children) = goChildren k (b - 1) (map snd children)
+    unavailable st' =
+      let ws' = WasmState { wsRepl = st', wsPending = Nothing }
+      in (ws', buildResponse True Nothing False [OutputItem OutError unavailableMsg] ws')
 
-    goChildren :: Int -> Int -> [SLDTree] -> ([Subst], Int, Int, Bool)
-    goChildren k b [] = ([], k, b, False)
-    goChildren 0 b _  = ([], 0, b, True)
-    goChildren k 0 _  = ([], k, 0, True)
-    goChildren k b (c : cs) =
-      let (a1, k1, b1, hit1) = goDfs k b c
-      in if k1 == 0 || b1 == 0
-           then (a1, k1, b1, hit1 || not (null cs))
-           else
-             let (a2, k2, b2, hit2) = goChildren k1 b1 cs
-             in (a1 ++ a2, k2, b2, hit1 || hit2)
+nextResponse :: WasmState -> (WasmState, String)
+nextResponse ws =
+  case wsPending ws of
+    Nothing ->
+      (ws, buildResponse True Nothing False [] ws)
+    Just results ->
+      stepResults results (wsRepl ws)
 
-solveBounded BFS maxAns budget root = goBfs maxAns budget [root]
-  where
-    goBfs :: Int -> Int -> [SLDTree] -> ([Subst], Bool, Int)
-    goBfs _ b [] = ([], False, budget - b)
-    goBfs 0 b _  = ([], True, budget - b)
-    goBfs _ 0 _  = ([], True, budget)
-    goBfs k b (Success s : queue) =
-      let (rest, trunc, used) = goBfs (k - 1) (b - 1) queue
-      in (s : rest, trunc, used)
-    goBfs k b (Fail _ : queue) =
-      goBfs k (b - 1) queue
-    goBfs k b (Node _ children : queue) =
-      goBfs k (b - 1) (queue ++ map snd children)
+dismissResponse :: WasmState -> (WasmState, String)
+dismissResponse ws =
+  let ws' = WasmState { wsRepl = wsRepl ws, wsPending = Nothing }
+  in (ws', buildResponse True Nothing False [] ws')
 
-serializeTree :: Int -> SLDTree -> String
-serializeTree _ (Success s) = jsonObj
-  [ ("kind", jsonStr "success")
-  , ("pretty", jsonStr (prettySubst s))
-  , ("bindings", jsonArr (map jsonBinding s))
-  ]
-serializeTree _ (Fail g) = jsonObj
-  [ ("kind", jsonStr "fail")
-  , ("goal", jsonStr (prettyGoal g))
-  ]
-serializeTree 0 (Node g _) = jsonObj
-  [ ("kind", jsonStr "truncated")
-  , ("goal", jsonStr (prettyGoal g))
-  ]
-serializeTree depth (Node g children) = jsonObj
-  [ ("kind", jsonStr "node")
-  , ("goal", jsonStr (prettyGoal g))
-  , ("children", jsonArr (map (serializeTree (depth - 1) . snd) children))
-  ]
-
-serializeTerm :: Term -> String
-serializeTerm (Var v) = jsonObj
-  [ ("kind", jsonStr "var")
-  , ("name", jsonStr v)
-  ]
-serializeTerm (Struct name args) = jsonObj
-  [ ("kind", jsonStr "struct")
-  , ("name", jsonStr name)
-  , ("args", jsonArr (map serializeTerm args))
-  ]
-
--- ============================================================================
--- 3. Public JSON Entrypoints for the Web UI
--- ============================================================================
-
-runQueryJson :: String -> String -> String -> Int -> Int -> String
-runQueryJson progStr goalStr stratStr rawMaxAns rawMaxDepth =
-  case parseProgram progStr of
-    Left err -> jsonError ("Program parse error: " ++ err)
-    Right prog ->
-      case parseGoalStr goalStr of
-        Left err -> jsonError ("Query parse error: " ++ err)
-        Right goal ->
-          let strat    = parseStrategy stratStr
-              maxAns   = clamp 1 200 rawMaxAns
-              maxDepth = clamp 1 15 rawMaxDepth
-              tree     = buildTree prog goal
-              (answers, truncated, steps) = solveBounded strat maxAns maxStepBudget tree
-          in jsonObj
-               [ ("ok", jsonBool True)
-               , ("strategy", jsonStr (show strat))
-               , ("clauseCount", jsonInt (length prog))
-               , ("answers", jsonArr (map jsonSubst answers))
-               , ("truncated", jsonBool truncated)
-               , ("steps", jsonInt steps)
-               , ("tree", serializeTree maxDepth tree)
-               ]
-
-runUnifyJson :: String -> String
-runUnifyJson eqStr =
-  case parseEquationsStr eqStr of
-    Left err -> jsonError ("Unify parse error: " ++ err)
-    Right eqs ->
-      case unifyAll eqs of
-        Nothing -> jsonObj
-          [ ("ok", jsonBool True)
-          , ("unified", jsonBool False)
-          , ("pretty", jsonStr "false. (failed to unify / occurs check)")
-          , ("bindings", jsonArr [])
-          ]
-        Just mgu -> jsonObj
-          [ ("ok", jsonBool True)
-          , ("unified", jsonBool True)
-          , ("pretty", jsonStr (prettySubst mgu))
-          , ("bindings", jsonArr (map jsonBinding mgu))
-          ]
-
-runAstJson :: String -> String
-runAstJson termStr =
-  case parseTermStr termStr of
-    Left err -> jsonError ("Term parse error: " ++ err)
-    Right term -> jsonObj
-      [ ("ok", jsonBool True)
-      , ("prolog", jsonStr (prettyTerm term))
-      , ("haskell", jsonStr (show term))
-      , ("ast", serializeTerm term)
-      ]
+-- Forces only the head of the lazy SearchResult list, storing the unevaluated
+-- tail inside 'wsPending' so subsequent ';' requests compute on demand.
+stepResults :: [SearchResult] -> ReplState -> (WasmState, String)
+stepResults [] st =
+  let ws' = WasmState { wsRepl = st, wsPending = Nothing }
+  in (ws', buildResponse True Nothing False [OutputItem OutFalse "false."] ws')
+stepResults (LimitReached n : _) st =
+  let ws' = WasmState { wsRepl = st, wsPending = Nothing }
+      item = OutputItem OutLimit (formatLimitMessage (stStrategy st) n)
+  in (ws', buildResponse True Nothing False [item] ws')
+stepResults (Answer s : rest) st =
+  let ws' = WasmState { wsRepl = st, wsPending = Just rest }
+  in (ws', buildResponse True Nothing False [formatAnswer s] ws')

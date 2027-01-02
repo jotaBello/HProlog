@@ -53,6 +53,7 @@ executable hprolog-wasm
                     , Search
                     , Pretty
                     , Parser
+                    , Repl
     hs-source-dirs:   app/wasm
                     , src
     if !arch(wasm32)
@@ -61,8 +62,10 @@ executable hprolog-wasm
     ghc-options:      -no-hs-main
                       -optl-mexec-model=reactor
                       -optl-Wl,--export=hs_init
-                      -optl-Wl,--export=hp_query
-                      -optl-Wl,--export=hp_unify
-                      -optl-Wl,--export=hp_ast
+                      -optl-Wl,--export=hp_init
+                      -optl-Wl,--export=hp_load_program
+                      -optl-Wl,--export=hp_eval
+                      -optl-Wl,--export=hp_next
+                      -optl-Wl,--export=hp_dismiss
                       -optl-Wl,--strip-all
                       -optl-Wl,--gc-sections
