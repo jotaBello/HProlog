@@ -9,10 +9,15 @@ using either depth-first search ('DFS') or breadth-first search ('BFS').
 module Search
   ( SLDTree(..)
   , Strategy(..)
+  , SearchResult(..)
+  , defaultStepLimit
   , buildTree
   , dfs
   , bfs
+  , dfsLimit
+  , bfsLimit
   , solveWith
+  , solveWithLimit
   , solveDFS
   , solveBFS
   ) where
@@ -64,11 +69,39 @@ data Strategy
   | BFS -- ^ Breadth-first search (complete over infinite trees).
   deriving (Eq, Show)
 
+-- | Result element produced by bounded lazy search strategies.
+data SearchResult
+  = Answer Subst     -- ^ Computed answer substitution.
+  | LimitReached Int -- ^ Expansion budget reached before finding the next answer.
+  deriving (Eq, Show)
+
+-- | Default per-answer node-expansion limit shared by CLI and WASM.
+-- Chosen from local benchmarks on @cruzar_rio.pl@ so realistic BFS queries
+-- succeed easily while non-terminating loops stop after a few seconds.
+defaultStepLimit :: Int
+defaultStepLimit = 100000
+
 -- | Traverse an 'SLDTree' using depth-first search with chronological backtracking.
 dfs :: SLDTree -> [Subst]
 dfs (Success subst)   = [subst]
 dfs (Fail _)          = []
 dfs (Node _ children) = concatMap (dfs . snd) children
+
+-- | Traverse an 'SLDTree' using lazy DFS with a per-answer node-expansion limit.
+-- The counter resets to @limit@ after each yielded 'Answer'.
+dfsLimit :: Int -> SLDTree -> [SearchResult]
+dfsLimit limit root = go limit [root]
+  where
+    go :: Int -> [SLDTree] -> [SearchResult]
+    go _ [] = []
+    go remaining _
+      | remaining <= 0 = [LimitReached limit]
+    go _ (Success subst : stack) =
+      Answer subst : go limit stack
+    go remaining (Fail _ : stack) =
+      go (remaining - 1) stack
+    go remaining (Node _ children : stack) =
+      go (remaining - 1) (map snd children ++ stack)
 
 -- | Traverse an 'SLDTree' using breadth-first search with a two-list FIFO queue
 -- (amortized @O(1)@ queue operations).
@@ -82,6 +115,23 @@ bfs root = go [root] []
     go (Fail _          : front) back = go front back
     go (Node _ children : front) back = go front (reverse (map snd children) ++ back)
 
+-- | Traverse an 'SLDTree' using lazy BFS with a per-answer node-expansion limit.
+-- The counter resets to @limit@ after each yielded 'Answer'.
+bfsLimit :: Int -> SLDTree -> [SearchResult]
+bfsLimit limit root = go limit [root] []
+  where
+    go :: Int -> [SLDTree] -> [SLDTree] -> [SearchResult]
+    go _ [] [] = []
+    go remaining [] back = go remaining (reverse back) []
+    go remaining _ _
+      | remaining <= 0 = [LimitReached limit]
+    go _ (Success subst : front) back =
+      Answer subst : go limit front back
+    go remaining (Fail _ : front) back =
+      go (remaining - 1) front back
+    go remaining (Node _ children : front) back =
+      go (remaining - 1) front (reverse (map snd children) ++ back)
+
 -- ============================================================================
 -- 3. High-Level Query Runners
 -- ============================================================================
@@ -90,6 +140,11 @@ bfs root = go [root] []
 solveWith :: Strategy -> Program -> Goal -> [Subst]
 solveWith DFS prog goal = dfs (buildTree prog goal)
 solveWith BFS prog goal = bfs (buildTree prog goal)
+
+-- | Solve a goal lazily with a per-answer expansion budget.
+solveWithLimit :: Strategy -> Int -> Program -> Goal -> [SearchResult]
+solveWithLimit DFS limit prog goal = dfsLimit limit (buildTree prog goal)
+solveWithLimit BFS limit prog goal = bfsLimit limit (buildTree prog goal)
 
 -- | Solve a goal against a program using depth-first search.
 solveDFS :: Program -> Goal -> [Subst]
