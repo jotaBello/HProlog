@@ -36,6 +36,9 @@ const KIND_CLASS = {
   const tabsEl = document.getElementById("example-tabs");
   const strategyBtns = Array.from(document.querySelectorAll(".strategy-btn"));
 
+  const i18n = window.HPrologI18n;
+  const t = (key, params) => i18n.t(key, params);
+
   let worker = null;
   let nextRpcId = 1;
   const pendingRpc = new Map();
@@ -47,6 +50,7 @@ const KIND_CLASS = {
   let strategy = "DFS";
   let showStrategy = false;
   let lastKbError = null;
+  let lastKbStatus = { kind: "key", key: "status.loading", state: "loading" };
   let fatalErrorShown = false;
 
   // Replay buffers used solely to restore session state after Stop terminates the worker.
@@ -104,6 +108,35 @@ const KIND_CLASS = {
     kbStatus.classList.toggle("is-loading", state === "loading");
   }
 
+  function setKbStatusKey(key, state = "") {
+    lastKbStatus = { kind: "key", key, state };
+    setKbStatus(t(key), state);
+  }
+
+  function setKbStatusClauses(count, asserted) {
+    lastKbStatus = { kind: "clauses", count, asserted };
+    setKbStatus(t("status.clauses", { count, asserted }));
+  }
+
+  function setKbStatusError(errorText) {
+    lastKbStatus = { kind: "error", text: errorText };
+    setKbStatus(errorText, "error");
+  }
+
+  function renderKbStatus() {
+    if (lastKbStatus.kind === "key") {
+      setKbStatus(t(lastKbStatus.key), lastKbStatus.state);
+    } else if (lastKbStatus.kind === "clauses") {
+      setKbStatus(t("status.clauses", { count: lastKbStatus.count, asserted: lastKbStatus.asserted }));
+    } else if (lastKbStatus.kind === "error") {
+      setKbStatus(lastKbStatus.text, "error");
+    }
+  }
+
+  i18n.onChange(() => {
+    renderKbStatus();
+  });
+
   function syncControls() {
     btnRun.disabled = !wasmReady || isBusy;
     btnNext.disabled = !wasmReady || isBusy || !waitingForMore;
@@ -140,13 +173,10 @@ const KIND_CLASS = {
     }
     if (res.ok === false && res.error) {
       lastKbError = res.error;
-      setKbStatus(res.error, "error");
+      setKbStatusError(res.error);
     } else if (typeof res.clauseCount === "number") {
       lastKbError = null;
-      const word = res.clauseCount === 1 ? "clause" : "clauses";
-      const extra =
-        res.assertedCount > 0 ? ` (${res.assertedCount} asserted)` : "";
-      setKbStatus(`${res.clauseCount} ${word} loaded${extra}`);
+      setKbStatusClauses(res.clauseCount, res.assertedCount || 0);
     }
     syncControls();
   }
@@ -166,7 +196,7 @@ const KIND_CLASS = {
     wasmReady = false;
     isBusy = false;
     waitingForMore = false;
-    setKbStatus("WASM unavailable", "error");
+    setKbStatusKey("status.unavailable", "error");
     syncControls();
     if (!fatalErrorShown) {
       fatalErrorShown = true;
@@ -176,7 +206,7 @@ const KIND_CLASS = {
 
   function callWorker(action, payload = {}, { trackBusy = true } = {}) {
     if (!worker) {
-      return Promise.reject(new Error("WASM worker is not initialized."));
+      return Promise.reject(new Error(t("msg.workerNotInit")));
     }
     return new Promise((resolve, reject) => {
       const id = nextRpcId++;
@@ -198,7 +228,7 @@ const KIND_CLASS = {
     wasmReady = false;
     isBusy = false;
     waitingForMore = false;
-    setKbStatus(isRestart ? "Restarting WASM..." : "Loading WASM...", "loading");
+    setKbStatusKey(isRestart ? "status.restarting" : "status.loading", "loading");
     syncControls();
 
     const w = new Worker("./worker.js", { type: "module" });
@@ -206,17 +236,14 @@ const KIND_CLASS = {
 
     w.onerror = (event) => {
       if (worker !== w) return;
-      rejectAllPending(new Error(event.message || "Worker failed to load."));
-      showFatalError(
-        event.message ||
-          "Failed to start the WASM worker (hprolog.wasm and ghc_wasm_jsffi.js are missing)."
-      );
+      rejectAllPending(new Error(event.message || t("msg.workerFailed")));
+      showFatalError(event.message || t("msg.workerFailed"));
     };
 
     w.onmessageerror = () => {
       if (worker !== w) return;
-      rejectAllPending(new Error("Communication error with the WebAssembly worker."));
-      showFatalError("Communication error with the WebAssembly worker.");
+      rejectAllPending(new Error(t("msg.workerCommError")));
+      showFatalError(t("msg.workerCommError"));
     };
 
     w.onmessage = async (event) => {
@@ -225,11 +252,11 @@ const KIND_CLASS = {
 
       if (msg.type === "status") {
         if (msg.status === "loading") {
-          setKbStatus(isRestart ? "Restarting WASM..." : "Loading WASM...", "loading");
+          setKbStatusKey(isRestart ? "status.restarting" : "status.loading", "loading");
           return;
         }
         if (msg.status === "error") {
-          showFatalError(msg.message || "Failed to load hprolog.wasm.");
+          showFatalError(msg.message || t("msg.wasmLoadFailed"));
           return;
         }
         if (msg.status === "ready") {
@@ -315,7 +342,7 @@ const KIND_CLASS = {
     rejectAllPending(CANCELLED);
     isBusy = false;
     waitingForMore = false;
-    appendLine("term-info", "Execution stopped.");
+    appendLine("term-info", t("msg.stopped"));
     startWorker({ isRestart: true });
   }
 
@@ -387,7 +414,7 @@ const KIND_CLASS = {
     const desiredStrategy = EXAMPLE_STRATEGY[file] || "DFS";
     const ok = await consultKB({ silent: true, clearAsserts: announce });
     if (announce && ok) {
-      appendLine("term-info", `Loaded ${file}.`);
+      appendLine("term-info", t("msg.loaded", { file }));
     }
     if (desiredStrategy !== strategy) {
       try {
@@ -416,11 +443,11 @@ const KIND_CLASS = {
       }
       const list = await res.json();
       if (!Array.isArray(list)) {
-        throw new Error("Invalid examples index.");
+        throw new Error(t("msg.invalidExamplesIndex"));
       }
       const files = list.filter((f) => typeof f === "string" && f.endsWith(".pl"));
       if (files.length === 0) {
-        throw new Error("No .pl files listed in examples/index.json.");
+        throw new Error(t("msg.noPlFiles"));
       }
 
       const loaded = await Promise.all(
@@ -429,7 +456,7 @@ const KIND_CLASS = {
             cache: "no-cache",
           });
           if (!r.ok) {
-            throw new Error(`Failed to load examples/${file} (HTTP ${r.status})`);
+            throw new Error(t("msg.exampleFetchFailed", { file, status: r.status }));
           }
           return [file, await r.text()];
         })
@@ -446,7 +473,7 @@ const KIND_CLASS = {
     } catch (err) {
       appendLine(
         "term-error",
-        `Could not load examples: ${err?.message || String(err)}`
+        t("msg.examplesFailed", { detail: err?.message || String(err) })
       );
     }
   }
@@ -584,7 +611,7 @@ const KIND_CLASS = {
     editorDirty = true;
     const ok = await consultKB({ silent: false, clearAsserts: true });
     if (ok) {
-      appendLine("term-info", `Reset ${currentExample}.`);
+      appendLine("term-info", t("msg.reset", { file: currentExample }));
     }
   });
 
@@ -601,10 +628,9 @@ const KIND_CLASS = {
     btn.addEventListener("click", () => {
       const text = btn.dataset.copy || "";
       const markCopied = () => {
-        const orig = btn.textContent;
-        btn.textContent = "Copied";
+        btn.textContent = t("install.copied");
         setTimeout(() => {
-          btn.textContent = orig;
+          btn.textContent = t("install.copy");
         }, 1400);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {

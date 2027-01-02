@@ -16,7 +16,7 @@
   <!-- Header -->
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="#top" aria-label="HProlog home">
+      <a class="brand" href="#top" data-i18n-aria-label="nav.brandAria" aria-label="HProlog home">
         <svg class="brand-mark" width="28" height="22" viewBox="0 0 34 24" fill="none" aria-hidden="true">
           <path d="M1 22L8.5 12L1 2H6.2L13.7 12L6.2 22H1Z" fill="#453A62" />
           <path d="M9.5 22L17 12L9.5 2H14.7L28.5 22H23.3L19.4 16.3L14.7 22H9.5Z" fill="#5E5086" />
@@ -24,10 +24,10 @@
         </svg>
         <span>HProlog</span>
       </a>
-      <nav class="site-nav" aria-label="Primary">
-        <a href="#demo">Demo</a>
-        <a href="#features">Features</a>
-        <a href="#install">Install</a>
+      <nav class="site-nav" data-i18n-aria-label="nav.primaryAria" aria-label="Primary">
+        <a href="#demo" data-i18n="nav.demo">Demo</a>
+        <a href="#features" data-i18n="nav.features">Features</a>
+        <a href="#install" data-i18n="nav.install">Install</a>
         <a class="nav-github" href="https://github.com/jotaBello/HProlog" target="_blank" rel="noopener noreferrer">
           <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
             <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
@@ -35,6 +35,12 @@
           GitHub
         </a>
       </nav>
+      <div class="header-controls">
+        <div class="lang-group" role="group" data-i18n-aria-label="nav.langAria" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang="es" aria-pressed="false">ES</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -45,28 +51,28 @@
         <div class="section-num" aria-hidden="true">01</div>
         <div>
           <h1 class="hero-title">H<span>Prolog</span></h1>
-          <p class="hero-desc">
+          <p class="hero-desc" data-i18n="hero.desc">
             A minimalist logic programming interpreter written in pure Haskell.
             Implements pure SLD resolution over definite Horn clauses, equation-based
             unification, lazy derivation trees, and selectable DFS or BFS search.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#demo">Try it below</a>
-            <a class="btn btn-secondary" href="#install">Install with Cabal</a>
-            <a class="btn btn-secondary" href="https://github.com/jotaBello/HProlog" target="_blank" rel="noopener noreferrer">Source code</a>
+            <a class="btn btn-primary" href="#demo" data-i18n="hero.try">Try it below</a>
+            <a class="btn btn-secondary" href="#install" data-i18n="hero.install">Install with Cabal</a>
+            <a class="btn btn-secondary" href="https://github.com/jotaBello/HProlog" target="_blank" rel="noopener noreferrer" data-i18n="hero.source">Source code</a>
           </div>
         </div>
-        <aside class="hero-meta" aria-label="Project details">
+        <aside class="hero-meta" data-i18n-aria-label="hero.metaAria" aria-label="Project details">
           <div class="meta-row">
-            <span class="meta-label">Version</span>
+            <span class="meta-label" data-i18n="hero.version">Version</span>
             <span class="meta-value" id="project-version">—</span>
           </div>
           <div class="meta-row">
-            <span class="meta-label">Language</span>
-            <span class="meta-value">Pure Haskell (GHC2021)</span>
+            <span class="meta-label" data-i18n="hero.language">Language</span>
+            <span class="meta-value" data-i18n="hero.languageValue">Pure Haskell (GHC2021)</span>
           </div>
           <div class="meta-row">
-            <span class="meta-label">License</span>
+            <span class="meta-label" data-i18n="hero.license">License</span>
             <span class="meta-value">MIT</span>
           </div>
           <div class="swatch-strip" aria-hidden="true">
@@ -82,8 +88,8 @@
         <div class="section-head">
           <div class="section-num" aria-hidden="true">02</div>
           <div>
-            <h2 class="section-title">Interactive demo</h2>
-            <p class="section-lead">
+            <h2 class="section-title" data-i18n="demo.title">Interactive demo</h2>
+            <p class="section-lead" data-i18n-html="demo.leadHtml">
               Edit the knowledge base on the right and run Prolog queries on the left.
               Press <code>Enter</code> to query, <code>;</code> for the next solution, or try <code>:tree</code>, <code>:unify</code>, <code>:dfs</code>, and <code>:bfs</code>.
             </p>
@@ -94,14 +100,14 @@
           <!-- Left: Interactive Terminal -->
           <div class="pane pane-terminal">
             <div class="pane-bar">
-              <div class="pane-label">Terminal</div>
-              <div class="strategy-group" role="group" aria-label="Search strategy">
+              <div class="pane-label" data-i18n="demo.terminal">Terminal</div>
+              <div class="strategy-group" role="group" data-i18n-aria-label="demo.strategyAria" aria-label="Search strategy">
                 <button type="button" class="strategy-btn" data-strategy="DFS" aria-pressed="true">DFS</button>
                 <button type="button" class="strategy-btn" data-strategy="BFS" aria-pressed="false">BFS</button>
               </div>
             </div>
 
-            <div class="terminal-output" id="terminal-output" role="log" aria-live="polite" aria-label="Prolog terminal output"></div>
+            <div class="terminal-output" id="terminal-output" role="log" aria-live="polite" data-i18n-aria-label="demo.outputAria" aria-label="Prolog terminal output"></div>
 
             <form class="terminal-form" id="terminal-form" autocomplete="off">
               <span class="prompt-tag" id="prompt-tag"> ?- </span>
@@ -109,15 +115,17 @@
                 type="text"
                 id="terminal-input"
                 class="terminal-input"
+                data-i18n-placeholder="demo.inputPlaceholder"
                 placeholder="Type a query or :help"
+                data-i18n-aria-label="demo.inputAria"
                 aria-label="Prolog query or command"
                 spellcheck="false"
               />
               <div class="term-controls">
-                <button type="submit" id="btn-run" class="term-btn term-btn-run" disabled>Run</button>
-                <button type="button" id="btn-next" class="term-btn term-btn-next" disabled>Next (;)</button>
-                <button type="button" id="btn-stop" class="term-btn term-btn-stop" disabled>Stop</button>
-                <button type="button" id="btn-clear" class="term-btn">Clear</button>
+                <button type="submit" id="btn-run" class="term-btn term-btn-run" data-i18n="demo.run" disabled>Run</button>
+                <button type="button" id="btn-next" class="term-btn term-btn-next" data-i18n="demo.next" disabled>Next (;)</button>
+                <button type="button" id="btn-stop" class="term-btn term-btn-stop" data-i18n="demo.stop" disabled>Stop</button>
+                <button type="button" id="btn-clear" class="term-btn" data-i18n="demo.clear">Clear</button>
               </div>
             </form>
           </div>
@@ -125,24 +133,25 @@
           <!-- Right: Interactive Knowledge Base -->
           <div class="pane pane-kb">
             <div class="pane-bar">
-              <div class="pane-label">Knowledge Base</div>
-              <button type="button" id="btn-reset-kb" class="kb-reset-btn">Reset</button>
+              <div class="pane-label" data-i18n="demo.kb">Knowledge Base</div>
+              <button type="button" id="btn-reset-kb" class="kb-reset-btn" data-i18n="demo.reset">Reset</button>
             </div>
 
-            <div class="example-tabs" id="example-tabs" role="tablist" aria-label="Example programs"></div>
+            <div class="example-tabs" id="example-tabs" role="tablist" data-i18n-aria-label="demo.examplesAria" aria-label="Example programs"></div>
 
             <div class="kb-editor-wrap">
               <textarea
                 id="kb-editor"
                 class="kb-editor"
+                data-i18n-aria-label="demo.editorAria"
                 aria-label="Prolog knowledge base editor"
                 spellcheck="false"
               ></textarea>
             </div>
 
             <div class="kb-footer">
-              <span id="kb-status" class="kb-status is-loading">Loading WASM...</span>
-              <span class="meta-label">Auto-consults on edit</span>
+              <span id="kb-status" class="kb-status is-loading" data-i18n="status.loading">Loading WASM...</span>
+              <span class="meta-label" data-i18n="demo.autoConsult">Auto-consults on edit</span>
             </div>
           </div>
         </div>
@@ -155,8 +164,8 @@
         <div class="section-head">
           <div class="section-num" aria-hidden="true">03</div>
           <div>
-            <h2 class="section-title">Features</h2>
-            <p class="section-lead">
+            <h2 class="section-title" data-i18n="features.title">Features</h2>
+            <p class="section-lead" data-i18n="features.lead">
               Built for clarity in declarative programming: pure Horn clauses without cuts, side effects, or hidden state.
             </p>
           </div>
@@ -164,49 +173,49 @@
 
         <div class="features-grid">
           <article class="feature-cell">
-            <span class="feature-tag">01 · Core</span>
-            <h3 class="feature-title">Pure SLD resolution</h3>
-            <p class="feature-body">
+            <span class="feature-tag" data-i18n="features.c1.tag">01 · Core</span>
+            <h3 class="feature-title" data-i18n="features.c1.title">Pure SLD resolution</h3>
+            <p class="feature-body" data-i18n-html="features.c1.bodyHtml">
               Evaluates definite Horn clauses strictly by logical resolution—no cuts (<code>!</code>), no <code>is</code> arithmetic, and no imperative built-ins.
             </p>
           </article>
 
           <article class="feature-cell">
             <span class="feature-tag">02 · Unify.hs</span>
-            <h3 class="feature-title">Equation-based unification</h3>
-            <p class="feature-body">
+            <h3 class="feature-title" data-i18n="features.c2.title">Equation-based unification</h3>
+            <p class="feature-body" data-i18n-html="features.c2.bodyHtml">
               Computes most general unifiers with occurs check. Test term equations directly from the REPL with <code>:unify</code>.
             </p>
           </article>
 
           <article class="feature-cell">
             <span class="feature-tag">03 · Search.hs</span>
-            <h3 class="feature-title">Selectable DFS and BFS</h3>
-            <p class="feature-body">
+            <h3 class="feature-title" data-i18n="features.c3.title">Selectable DFS and BFS</h3>
+            <p class="feature-body" data-i18n-html="features.c3.bodyHtml">
               Switch between depth-first (<code>:dfs</code>) and breadth-first (<code>:bfs</code>) traversal over lazy SLD trees to avoid left-recursive loops.
             </p>
           </article>
 
           <article class="feature-cell">
             <span class="feature-tag">04 · Pretty.hs</span>
-            <h3 class="feature-title">SLD tree visualizer</h3>
-            <p class="feature-body">
+            <h3 class="feature-title" data-i18n="features.c4.title">SLD tree visualizer</h3>
+            <p class="feature-body" data-i18n-html="features.c4.bodyHtml">
               Inspect derivation steps, substitutions, and branch outcomes inline using <code>:tree [depth] &lt;goal&gt;</code>.
             </p>
           </article>
 
           <article class="feature-cell">
             <span class="feature-tag">05 · Parser.hs</span>
-            <h3 class="feature-title">Prolog syntax and lists</h3>
-            <p class="feature-body">
+            <h3 class="feature-title" data-i18n="features.c5.title">Prolog syntax and lists</h3>
+            <p class="feature-body" data-i18n-html="features.c5.bodyHtml">
               Supports facts, rules (<code>:-</code>), single-quoted atoms, anonymous variables (<code>_</code>), <code>%</code> comments, and list sugar (<code>[]</code>, <code>[H | T]</code>).
             </p>
           </article>
 
           <article class="feature-cell">
             <span class="feature-tag">06 · Targets</span>
-            <h3 class="feature-title">Interactive CLI and WASM</h3>
-            <p class="feature-body">
+            <h3 class="feature-title" data-i18n="features.c6.title">Interactive CLI and WASM</h3>
+            <p class="feature-body" data-i18n-html="features.c6.bodyHtml">
               Ships with a <code>haskeline</code> REPL supporting answer stepping (<code>;</code>) and <code>:assert</code>, plus a GHC WebAssembly reactor target.
             </p>
           </article>
@@ -220,8 +229,8 @@
         <div class="section-head">
           <div class="section-num" aria-hidden="true">04</div>
           <div>
-            <h2 class="section-title">Install</h2>
-            <p class="section-lead">
+            <h2 class="section-title" data-i18n="install.title">Install</h2>
+            <p class="section-lead" data-i18n="install.lead">
               Build and run HProlog locally with GHC and Cabal, or load one of the bundled example programs.
             </p>
           </div>
@@ -231,8 +240,8 @@
           <div class="cmd-stack">
             <div class="cmd-block">
               <div class="cmd-header">
-                <span>Build from source</span>
-                <button type="button" class="copy-btn" data-copy="git clone https://github.com/jotaBello/HProlog.git&#10;cd HProlog&#10;cabal build&#10;cabal run hprolog -- examples/peano.pl">Copy</button>
+                <span data-i18n="install.buildTitle">Build from source</span>
+                <button type="button" class="copy-btn" data-i18n="install.copy" data-copy="git clone https://github.com/jotaBello/HProlog.git&#10;cd HProlog&#10;cabal build&#10;cabal run hprolog -- examples/peano.pl">Copy</button>
               </div>
               <pre class="cmd-pre"><code><span class="cmd-prefix">$ </span>git clone https://github.com/jotaBello/HProlog.git
 <span class="cmd-prefix">$ </span>cd HProlog
@@ -242,18 +251,18 @@
 
             <div class="cmd-block">
               <div class="cmd-header">
-                <span>Install executable</span>
-                <button type="button" class="copy-btn" data-copy="cabal install hprolog">Copy</button>
+                <span data-i18n="install.execTitle">Install executable</span>
+                <button type="button" class="copy-btn" data-i18n="install.copy" data-copy="cabal install hprolog">Copy</button>
               </div>
               <pre class="cmd-pre"><code><span class="cmd-prefix">$ </span>cabal install hprolog</code></pre>
             </div>
           </div>
 
-          <aside class="install-aside" aria-label="Requirements">
-            <h3 class="aside-title">Requirements</h3>
+          <aside class="install-aside" data-i18n-aria-label="install.requirements" aria-label="Requirements">
+            <h3 class="aside-title" data-i18n="install.requirements">Requirements</h3>
             <ul class="aside-list">
-              <li><span>Compiler</span><code>GHC (GHC2021)</code></li>
-              <li><span>Build tool</span><code>Cabal 3.0+</code></li>
+              <li><span data-i18n="install.compiler">Compiler</span><code>GHC (GHC2021)</code></li>
+              <li><span data-i18n="install.buildTool">Build tool</span><code>Cabal 3.0+</code></li>
             </ul>
           </aside>
         </div>
@@ -264,17 +273,18 @@
   <!-- Footer -->
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div>HProlog · MIT License · Written in pure Haskell by <a href="https://github.com/jotaBello" target="_blank" rel="noopener noreferrer">jotaBello</a></div>
+      <div data-i18n-html="footer.creditHtml">HProlog · MIT License · Written in pure Haskell by <a href="https://github.com/jotaBello" target="_blank" rel="noopener noreferrer">jotaBello</a></div>
       <div class="footer-links">
-        <a href="#demo">Demo</a>
-        <a href="#features">Features</a>
-        <a href="#install">Install</a>
+        <a href="#demo" data-i18n="nav.demo">Demo</a>
+        <a href="#features" data-i18n="nav.features">Features</a>
+        <a href="#install" data-i18n="nav.install">Install</a>
         <a href="https://github.com/jotaBello/HProlog" target="_blank" rel="noopener noreferrer">GitHub</a>
         <a href="https://www.haskell.org/" target="_blank" rel="noopener noreferrer">Haskell</a>
       </div>
     </div>
   </footer>
 
+  <script src="./i18n.js" defer></script>
   <script src="./main.js" defer></script>
 </body>
 </html>
