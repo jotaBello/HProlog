@@ -4,312 +4,274 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>HProlog — Pure Prolog interpreter in Haskell</title>
-  <meta
-    name="description"
-    content="Minimalist Horn-clause Prolog interpreter written in pure Haskell with occurs-check unification, lazy DFS/BFS SLD trees, and a WebAssembly browser playground."
-  />
-  <meta name="theme-color" content="#442178" />
+  <meta name="description" content="HProlog is a minimalist logic programming interpreter written in pure Haskell. Pure SLD resolution over Horn clauses, unification, lazy derivation trees, and selectable DFS/BFS search." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600;700&family=Source+Sans+Pro:ital,wght@0,400;0,600;0,700;1,400&display=swap"
-    rel="stylesheet"
-  />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
+
+  <!-- Header -->
   <header class="site-header">
     <div class="container header-inner">
-      <a class="brand" href="./" aria-label="HProlog home">
-        <svg class="brand-icon" width="28" height="28" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <rect x="4" y="6" width="22" height="22" fill="#442178" fill-opacity="0.18" stroke="#442178" stroke-width="1.2" />
-          <rect x="8" y="8" width="22" height="22" fill="#6d44ab" fill-opacity="0.16" stroke="#6d44ab" stroke-width="1.2" />
-          <path d="M12 10h4.2v7.2h7.6V10H28v16h-4.2v-5.6h-7.6V26H12V10z" fill="#442178" />
+      <a class="brand" href="#top" aria-label="HProlog home">
+        <svg class="brand-mark" width="28" height="22" viewBox="0 0 34 24" fill="none" aria-hidden="true">
+          <path d="M1 22L8.5 12L1 2H6.2L13.7 12L6.2 22H1Z" fill="#453A62" />
+          <path d="M9.5 22L17 12L9.5 2H14.7L28.5 22H23.3L19.4 16.3L14.7 22H9.5Z" fill="#5E5086" />
+          <path d="M25.2 14.2L22.5 10.3H33V14.2H25.2ZM21.2 8.4L18.5 4.5H33V8.4H21.2Z" fill="#8F4E8B" />
         </svg>
-        <span class="brand-name">HProlog</span>
+        <span>HProlog</span>
       </a>
-
       <nav class="site-nav" aria-label="Primary">
+        <a href="#demo">Demo</a>
         <a href="#features">Features</a>
-        <a href="#sandbox">Sandbox</a>
         <a href="#install">Install</a>
-        <a href="https://github.com/jotaBello/HProlog" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a class="nav-cta" href="./playground/">Playground</a>
+        <a class="nav-github" href="https://github.com/jotaBello/HProlog" target="_blank" rel="noopener noreferrer">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+          </svg>
+          GitHub
+        </a>
       </nav>
     </div>
   </header>
 
   <main>
-    <!-- Hero -->
-    <section class="hero">
+    <!-- 01 Presentation / Hero -->
+    <section id="top" class="section hero">
       <div class="container hero-grid">
-        <div class="hero-copy">
-          <div class="hero-mark" aria-hidden="true">
-            <svg width="76" height="64" viewBox="0 0 76 64" fill="none">
-              <rect x="2" y="2" width="46" height="44" fill="#9c7fd1" fill-opacity="0.22" stroke="#442178" stroke-opacity="0.45" stroke-width="1.4" />
-              <rect x="14" y="10" width="46" height="44" fill="#6d44ab" fill-opacity="0.18" stroke="#442178" stroke-opacity="0.7" stroke-width="1.4" />
-              <rect x="26" y="18" width="46" height="44" fill="#ffffff" fill-opacity="0.88" stroke="#442178" stroke-width="1.8" />
-              <path d="M36 27h6v10h12V27h6v26h-6V43H42v10h-6V27z" fill="#442178" />
-            </svg>
-          </div>
-
-          <h1>HProlog</h1>
-          <p class="hero-tagline">Pure SLD resolution in Haskell and WebAssembly.</p>
-          <p class="hero-lead">
-            A compact Horn-clause Prolog interpreter built with no side effects,
-            occurs-check unification, and lazy derivation trees you can traverse
-            with DFS or BFS in your terminal or directly in the browser.
+        <div class="section-num" aria-hidden="true">01</div>
+        <div>
+          <h1 class="hero-title">H<span>Prolog</span></h1>
+          <p class="hero-desc">
+            A minimalist logic programming interpreter written in pure Haskell.
+            Implements pure SLD resolution over definite Horn clauses, equation-based
+            unification, lazy derivation trees, and selectable DFS or BFS search.
           </p>
-
           <div class="hero-actions">
-            <a class="btn btn-primary" href="./playground/">Open playground</a>
-            <a
-              class="btn btn-secondary"
-              href="https://github.com/jotaBello/HProlog"
-              target="_blank"
-              rel="noopener noreferrer"
-            >View source</a>
+            <a class="btn btn-primary" href="#demo">Try it below</a>
+            <a class="btn btn-secondary" href="#install">Install with Cabal</a>
+            <a class="btn btn-secondary" href="https://github.com/jotaBello/HProlog" target="_blank" rel="noopener noreferrer">Source code</a>
+          </div>
+        </div>
+        <aside class="hero-meta" aria-label="Project details">
+          <div class="meta-row">
+            <span class="meta-label">Version</span>
+            <span class="meta-value" id="project-version">—</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-label">Language</span>
+            <span class="meta-value">Pure Haskell (GHC2021)</span>
+          </div>
+          <div class="meta-row">
+            <span class="meta-label">License</span>
+            <span class="meta-value">MIT</span>
+          </div>
+          <div class="swatch-strip" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 02 Interactive Demo (Terminal Left + KB Right) -->
+    <section id="demo" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-num" aria-hidden="true">02</div>
+          <div>
+            <h2 class="section-title">Interactive demo</h2>
+            <p class="section-lead">
+              Edit the knowledge base on the right and run Prolog queries on the left.
+              Press <code>Enter</code> to query, <code>;</code> for the next solution, or try <code>:tree</code>, <code>:unify</code>, <code>:dfs</code>, and <code>:bfs</code>.
+            </p>
           </div>
         </div>
 
-        <div class="repl-panel" aria-label="Example HProlog sessions">
-          <div class="repl-tabs" role="tablist" aria-label="Session examples">
-            <button
-              type="button"
-              role="tab"
-              class="repl-tab is-active"
-              id="tab-peano"
-              aria-selected="true"
-              aria-controls="panel-peano"
-              data-tab="peano"
-            >Peano (BFS)</button>
-            <button
-              type="button"
-              role="tab"
-              class="repl-tab"
-              id="tab-unify"
-              aria-selected="false"
-              aria-controls="panel-unify"
-              data-tab="unify"
-            >Unify</button>
-            <button
-              type="button"
-              role="tab"
-              class="repl-tab"
-              id="tab-ast"
-              aria-selected="false"
-              aria-controls="panel-ast"
-              data-tab="ast"
-            >AST</button>
+        <div class="workbench">
+          <!-- Left: Interactive Terminal -->
+          <div class="pane pane-terminal">
+            <div class="pane-bar">
+              <div class="pane-label">Terminal</div>
+              <div class="strategy-group" role="group" aria-label="Search strategy">
+                <button type="button" class="strategy-btn" data-strategy="DFS" aria-pressed="true">DFS</button>
+                <button type="button" class="strategy-btn" data-strategy="BFS" aria-pressed="false">BFS</button>
+              </div>
+            </div>
+
+            <div class="terminal-output" id="terminal-output" role="log" aria-live="polite" aria-label="Prolog terminal output"></div>
+
+            <form class="terminal-form" id="terminal-form" autocomplete="off">
+              <span class="prompt-tag" id="prompt-tag"> ?- </span>
+              <input
+                type="text"
+                id="terminal-input"
+                class="terminal-input"
+                placeholder="Type a query or :help"
+                aria-label="Prolog query or command"
+                spellcheck="false"
+              />
+              <div class="term-controls">
+                <button type="submit" id="btn-run" class="term-btn term-btn-run" disabled>Run</button>
+                <button type="button" id="btn-next" class="term-btn term-btn-next" disabled>Next (;)</button>
+                <button type="button" id="btn-stop" class="term-btn term-btn-stop" disabled>Stop</button>
+                <button type="button" id="btn-clear" class="term-btn">Clear</button>
+              </div>
+            </form>
           </div>
 
-          <div class="repl-body">
-            <pre class="repl-code" id="panel-peano" role="tabpanel" aria-labelledby="tab-peano"><code><span class="tok-comment">% examples/peano.pl</span>
-<span class="tok-head">peano</span>(z).
-<span class="tok-head">peano</span>(s(<span class="tok-var">N</span>)) :- <span class="tok-head">peano</span>(<span class="tok-var">N</span>).
+          <!-- Right: Interactive Knowledge Base -->
+          <div class="pane pane-kb">
+            <div class="pane-bar">
+              <div class="pane-label">Knowledge Base</div>
+              <button type="button" id="btn-reset-kb" class="kb-reset-btn">Reset</button>
+            </div>
 
-<span class="tok-head">add</span>(z, <span class="tok-var">Y</span>, <span class="tok-var">Y</span>).
-<span class="tok-head">add</span>(s(<span class="tok-var">X</span>), <span class="tok-var">Y</span>, s(<span class="tok-var">Z</span>)) :- <span class="tok-head">add</span>(<span class="tok-var">X</span>, <span class="tok-var">Y</span>, <span class="tok-var">Z</span>).
+            <div class="example-tabs" id="example-tabs" role="tablist" aria-label="Example programs"></div>
 
-<span class="tok-prompt">[BFS] ?-</span> peano(<span class="tok-var">N</span>).
-  <span class="tok-out">N = z.</span> ;
-  <span class="tok-out">N = s(z).</span> ;
-  <span class="tok-out">N = s(s(z)).</span></code></pre>
+            <div class="kb-editor-wrap">
+              <textarea
+                id="kb-editor"
+                class="kb-editor"
+                aria-label="Prolog knowledge base editor"
+                spellcheck="false"
+              ></textarea>
+            </div>
 
-            <pre class="repl-code" id="panel-unify" role="tabpanel" aria-labelledby="tab-unify" hidden><code><span class="tok-comment">% Solve equations directly with occurs check</span>
-<span class="tok-prompt">?-</span> :unify f(<span class="tok-var">X</span>) = f(a), <span class="tok-var">Y</span> = g(<span class="tok-var">X</span>)
-  <span class="tok-ok">MGU: X = a, Y = g(a).</span>
-
-<span class="tok-comment">% Rejects cyclic terms instead of looping</span>
-<span class="tok-prompt">?-</span> :unify <span class="tok-var">X</span> = f(<span class="tok-var">X</span>)
-  <span class="tok-fail">false.</span> (failed to unify / occurs check)</code></pre>
-
-            <pre class="repl-code" id="panel-ast" role="tabpanel" aria-labelledby="tab-ast" hidden><code><span class="tok-comment">% Inspect the internal Haskell Term representation</span>
-<span class="tok-prompt">?-</span> :ast [1, 2, <span class="tok-var">X</span>]
-  <span class="tok-out">Prolog :</span> [1, 2, <span class="tok-var">X</span>]
-  <span class="tok-out">Haskell:</span> Struct "."
-    [ Struct "1" []
-    , Struct "."
-      [ Struct "2" []
-      , Struct "." [<span class="tok-var">Var "X"</span>, Struct "[]" []]
-      ]
-    ]</code></pre>
+            <div class="kb-footer">
+              <span id="kb-status" class="kb-status is-loading">Loading WASM...</span>
+              <span class="meta-label">Auto-consults on edit</span>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Core capabilities -->
+    <!-- 03 Features -->
     <section id="features" class="section">
       <div class="container">
-        <h2>Core design</h2>
-        <div class="feature-grid">
-          <div class="feature-item">
-            <h3>Pure SLD resolution</h3>
-            <p>
-              Leftmost literal selection with step-indexed variable renaming over
-              definite clauses. Clauses are evaluated in declaration order with no
-              mutable state.
+        <div class="section-head">
+          <div class="section-num" aria-hidden="true">03</div>
+          <div>
+            <h2 class="section-title">Features</h2>
+            <p class="section-lead">
+              Built for clarity in declarative programming: pure Horn clauses without cuts, side effects, or hidden state.
             </p>
           </div>
-          <div class="feature-item">
-            <h3>Occurs-check unification</h3>
-            <p>
-              Computes Most General Unifiers over systems of equations via
-              <code>unify</code> and <code>unifyAll</code>, rejecting infinite
-              cyclic terms such as <code>X = f(X)</code>.
+        </div>
+
+        <div class="features-grid">
+          <article class="feature-cell">
+            <span class="feature-tag">01 · Core</span>
+            <h3 class="feature-title">Pure SLD resolution</h3>
+            <p class="feature-body">
+              Evaluates definite Horn clauses strictly by logical resolution—no cuts (<code>!</code>), no <code>is</code> arithmetic, and no imperative built-ins.
             </p>
-          </div>
-          <div class="feature-item">
-            <h3>Lazy DFS and BFS trees</h3>
-            <p>
-              Haskell's lazy evaluation generates SLD search trees on demand so you
-              can contrast chronological backtracking (<code>DFS</code>) against
-              complete level-order search (<code>BFS</code>).
+          </article>
+
+          <article class="feature-cell">
+            <span class="feature-tag">02 · Unify.hs</span>
+            <h3 class="feature-title">Equation-based unification</h3>
+            <p class="feature-body">
+              Computes most general unifiers with occurs check. Test term equations directly from the REPL with <code>:unify</code>.
             </p>
-          </div>
-          <div class="feature-item">
-            <h3>Pure scope by design</h3>
-            <p>
-              Intentionally omits cuts (<code>!</code>), arithmetic evaluation
-              (<code>is</code>), and I/O predicates. Supports facts, rules,
-              quoted atoms, comments, and list sugar (<code>[]</code>,
-              <code>[H | T]</code>).
+          </article>
+
+          <article class="feature-cell">
+            <span class="feature-tag">03 · Search.hs</span>
+            <h3 class="feature-title">Selectable DFS and BFS</h3>
+            <p class="feature-body">
+              Switch between depth-first (<code>:dfs</code>) and breadth-first (<code>:bfs</code>) traversal over lazy SLD trees to avoid left-recursive loops.
             </p>
-          </div>
+          </article>
+
+          <article class="feature-cell">
+            <span class="feature-tag">04 · Pretty.hs</span>
+            <h3 class="feature-title">SLD tree visualizer</h3>
+            <p class="feature-body">
+              Inspect derivation steps, substitutions, and branch outcomes inline using <code>:tree [depth] &lt;goal&gt;</code>.
+            </p>
+          </article>
+
+          <article class="feature-cell">
+            <span class="feature-tag">05 · Parser.hs</span>
+            <h3 class="feature-title">Prolog syntax and lists</h3>
+            <p class="feature-body">
+              Supports facts, rules (<code>:-</code>), single-quoted atoms, anonymous variables (<code>_</code>), <code>%</code> comments, and list sugar (<code>[]</code>, <code>[H | T]</code>).
+            </p>
+          </article>
+
+          <article class="feature-cell">
+            <span class="feature-tag">06 · Targets</span>
+            <h3 class="feature-title">Interactive CLI and WASM</h3>
+            <p class="feature-body">
+              Ships with a <code>haskeline</code> REPL supporting answer stepping (<code>;</code>) and <code>:assert</code>, plus a GHC WebAssembly reactor target.
+            </p>
+          </article>
         </div>
       </div>
     </section>
 
-    <!-- Browser sandbox & SLD tree preview -->
-    <section id="sandbox" class="section section-subtle">
-      <div class="container sandbox-grid">
-        <div class="sandbox-copy">
-          <h2>Run it in your browser</h2>
-          <p>
-            The same Haskell core compiles to WebAssembly (<code>wasm32-wasi</code>)
-            and runs locally inside a Web Worker. Write programs, consult clauses,
-            step through answers, switch between DFS and BFS, and share snippets
-            using URL fragments with no server or database.
-          </p>
-          <p>
-            Switch to the <strong>Derivation tree</strong> tab to inspect every
-            visited goal, success refutation, and failed branch as an interactive
-            pan-and-zoom SVG diagram.
-          </p>
-          <a class="btn btn-primary" href="./playground/">Launch sandbox</a>
-        </div>
-
-        <figure class="tree-figure">
-          <svg
-            class="sld-preview"
-            viewBox="0 0 460 296"
-            role="img"
-            aria-label="SLD derivation tree for add(X, s(z), s(s(z))) showing visit order 1 through 4"
-          >
-            <!-- Edges -->
-            <line x1="230" y1="62" x2="230" y2="118" stroke="#442178" stroke-width="2.2" />
-            <line x1="230" y1="160" x2="122" y2="218" stroke="#442178" stroke-width="2.2" />
-            <line x1="230" y1="160" x2="338" y2="218" stroke="#b91c1c" stroke-width="1.6" stroke-dasharray="4 3" />
-
-            <!-- Visit order badges -->
-            <circle cx="230" cy="90" r="10.5" fill="#442178" />
-            <text x="230" y="94" text-anchor="middle" fill="#ffffff" font-family="Inconsolata, monospace" font-size="11" font-weight="700">2</text>
-
-            <circle cx="176" cy="189" r="10.5" fill="#442178" />
-            <text x="176" y="193" text-anchor="middle" fill="#ffffff" font-family="Inconsolata, monospace" font-size="11" font-weight="700">3</text>
-
-            <circle cx="284" cy="189" r="10.5" fill="#442178" />
-            <text x="284" y="193" text-anchor="middle" fill="#ffffff" font-family="Inconsolata, monospace" font-size="11" font-weight="700">4</text>
-
-            <!-- Root node -->
-            <rect x="108" y="20" width="244" height="42" fill="#ede7f6" stroke="#442178" stroke-width="2.2" />
-            <text x="230" y="45.5" text-anchor="middle" fill="#2c144e" font-family="Inconsolata, monospace" font-size="13.5" font-weight="700">add(X, s(z), s(s(z)))</text>
-
-            <!-- Intermediate goal -->
-            <rect x="122" y="118" width="216" height="42" fill="#ede7f6" stroke="#442178" stroke-width="2.2" />
-            <text x="230" y="143.5" text-anchor="middle" fill="#2c144e" font-family="Inconsolata, monospace" font-size="13.5" font-weight="700">add(X_1, s(z), s(z))</text>
-
-            <!-- Success leaf -->
-            <rect x="44" y="218" width="156" height="46" fill="#c9f0c9" stroke="#1b7a1b" stroke-width="2.2" />
-            <text x="122" y="237" text-anchor="middle" fill="#0f470f" font-family="Inconsolata, monospace" font-size="13.5" font-weight="700">□</text>
-            <text x="122" y="254" text-anchor="middle" fill="#0f470f" font-family="Inconsolata, monospace" font-size="12.5">X = s(z)</text>
-
-            <!-- Fail leaf -->
-            <rect x="252" y="218" width="172" height="46" fill="#f8d7da" stroke="#a71d2a" stroke-width="1.6" />
-            <text x="338" y="237" text-anchor="middle" fill="#6f131b" font-family="Inconsolata, monospace" font-size="13.5" font-weight="700">✗</text>
-            <text x="338" y="254" text-anchor="middle" fill="#6f131b" font-family="Inconsolata, monospace" font-size="12">add(X_2, s(z), z)</text>
-          </svg>
-          <figcaption>
-            DFS traversal of <code>add(X, s(z), s(s(z)))</code> against
-            <code>examples/peano.pl</code>.
-          </figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <!-- Local build & module map -->
+    <!-- 04 Install -->
     <section id="install" class="section">
-      <div class="container details-grid">
-        <div>
-          <h2>Build and run locally</h2>
-          <p class="section-intro">Requires GHC with <code>GHC2021</code> and Cabal 3.0+.</p>
-          <div class="cmd-box">
-            <pre><code>git clone https://github.com/jotaBello/HProlog.git
-cd HProlog
-cabal build
-cabal run hprolog -- examples/peano.pl</code></pre>
-            <button type="button" class="copy-btn" data-copy="git clone https://github.com/jotaBello/HProlog.git && cd HProlog && cabal build && cabal run hprolog -- examples/peano.pl">Copy</button>
+      <div class="container">
+        <div class="section-head">
+          <div class="section-num" aria-hidden="true">04</div>
+          <div>
+            <h2 class="section-title">Install</h2>
+            <p class="section-lead">
+              Build and run HProlog locally with GHC and Cabal, or load one of the bundled example programs.
+            </p>
           </div>
         </div>
 
-        <div>
-          <h2>Architecture</h2>
-          <dl class="module-list">
-            <div class="module-row">
-              <dt><code>src/Syntax.hs</code></dt>
-              <dd>Core AST: terms, clauses, goals, substitutions</dd>
+        <div class="install-grid">
+          <div class="cmd-stack">
+            <div class="cmd-block">
+              <div class="cmd-header">
+                <span>Build from source</span>
+                <button type="button" class="copy-btn" data-copy="git clone https://github.com/jotaBello/HProlog.git&#10;cd HProlog&#10;cabal build&#10;cabal run hprolog -- examples/peano.pl">Copy</button>
+              </div>
+              <pre class="cmd-pre"><code><span class="cmd-prefix">$ </span>git clone https://github.com/jotaBello/HProlog.git
+<span class="cmd-prefix">$ </span>cd HProlog
+<span class="cmd-prefix">$ </span>cabal build
+<span class="cmd-prefix">$ </span>cabal run hprolog -- examples/peano.pl</code></pre>
             </div>
-            <div class="module-row">
-              <dt><code>src/Unify.hs</code></dt>
-              <dd>Substitutions, occurs check, MGU solver</dd>
+
+            <div class="cmd-block">
+              <div class="cmd-header">
+                <span>Install executable</span>
+                <button type="button" class="copy-btn" data-copy="cabal install hprolog">Copy</button>
+              </div>
+              <pre class="cmd-pre"><code><span class="cmd-prefix">$ </span>cabal install hprolog</code></pre>
             </div>
-            <div class="module-row">
-              <dt><code>src/Solver.hs</code></dt>
-              <dd>Variable renaming and SLD step resolution</dd>
-            </div>
-            <div class="module-row">
-              <dt><code>src/Search.hs</code></dt>
-              <dd>Lazy SLD trees with DFS and BFS traversals</dd>
-            </div>
-            <div class="module-row">
-              <dt><code>src/Parser.hs</code></dt>
-              <dd>Tokenizer and recursive-descent parser</dd>
-            </div>
-            <div class="module-row">
-              <dt><code>src/Pretty.hs</code></dt>
-              <dd>Prolog syntax pretty-printer</dd>
-            </div>
-            <div class="module-row">
-              <dt><code>app/wasm/</code></dt>
-              <dd>WASM reactor exports and JSON bridge</dd>
-            </div>
-          </dl>
+          </div>
+
+          <aside class="install-aside" aria-label="Requirements and modules">
+            <h3 class="aside-title">Requirements</h3>
+            <ul class="aside-list">
+              <li><span>Compiler</span><code>GHC (GHC2021)</code></li>
+              <li><span>Build tool</span><code>Cabal 3.0+</code></li>
+              <li><span>Core modules</span><code>src/*.hs (6 files)</code></li>
+              <li><span>Examples</span><code>examples/*.pl</code></li>
+            </ul>
+          </aside>
         </div>
       </div>
     </section>
   </main>
 
+  <!-- Footer -->
   <footer class="site-footer">
     <div class="container footer-inner">
-      <div class="footer-meta">
-        <span>HProlog 1.0.0.0</span>
-        <span>MIT License</span>
-      </div>
+      <div>HProlog · MIT License · Written in pure Haskell by <a href="https://github.com/jotaBello" target="_blank" rel="noopener noreferrer">jotaBello</a></div>
       <div class="footer-links">
-        <a href="./playground/">Playground</a>
-        <a href="https://github.com/jotaBello/HProlog" target="_blank" rel="noopener noreferrer">Source</a>
-        <a href="https://github.com/jotaBello/HProlog/blob/main/README.md" target="_blank" rel="noopener noreferrer">Documentation</a>
+        <a href="#demo">Demo</a>
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/jotaBello/HProlog" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://www.haskell.org/" target="_blank" rel="noopener noreferrer">Haskell</a>
       </div>
     </div>
   </footer>

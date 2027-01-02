@@ -59,7 +59,12 @@ async function initWasm() {
   }
 
   wasmExports = instance.exports;
-  self.postMessage({ type: "status", status: "ready", message: "HProlog WASM ready in browser" });
+  const initJson = await wasmExports.hp_init();
+  self.postMessage({
+    type: "status",
+    status: "ready",
+    data: JSON.parse(initJson),
+  });
 }
 
 function ensureReady() {
@@ -83,18 +88,14 @@ self.onmessage = async (event) => {
   try {
     await ensureReady();
     let rawJson;
-    if (action === "query") {
-      rawJson = await wasmExports.hp_query(
-        payload.program,
-        payload.goal,
-        payload.strategy,
-        payload.maxAnswers,
-        payload.maxDepth
-      );
-    } else if (action === "unify") {
-      rawJson = await wasmExports.hp_unify(payload.equations);
-    } else if (action === "ast") {
-      rawJson = await wasmExports.hp_ast(payload.term);
+    if (action === "loadProgram") {
+      rawJson = await wasmExports.hp_load_program(payload.name, payload.source);
+    } else if (action === "eval") {
+      rawJson = await wasmExports.hp_eval(payload.input);
+    } else if (action === "next") {
+      rawJson = await wasmExports.hp_next();
+    } else if (action === "dismiss") {
+      rawJson = await wasmExports.hp_dismiss();
     } else {
       throw new Error(`Unknown action: ${action}`);
     }
